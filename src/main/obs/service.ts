@@ -90,6 +90,7 @@ async function attemptConnect(): Promise<ObsState> {
   try {
     const identified = await obs.connect(address, settings.password || undefined)
     const version = await obs.call('GetVersion')
+    cancelRetry()
     attempt = 0
     update({
       status: 'conectado',
