@@ -1,7 +1,12 @@
 import { OBSWebSocket } from 'obs-websocket-js'
 import type { AutoConfigureResult, ObsSettings, ObsState } from '@shared/types'
+import { onOverlayState, overlayState } from '../overlay/server'
 
 const BACKOFF = [1000, 2000, 4000, 8000, 15000]
+
+const RELOAD_CHECKS = [2000, 4000, 8000, 15000, 30000]
+
+const LOOPBACK = new Set(['localhost', '127.0.0.1'])
 
 const ALWAYS_LIVE = { shutdown: false, restart_when_active: false }
 
@@ -18,9 +23,12 @@ let state: ObsState = {
 
 let settings: ObsSettings | null = null
 let overlayInput = ''
+let linkedUrl = ''
 let wanted = false
 let attempt = 0
 let timer: NodeJS.Timeout | null = null
+let reloadTimer: NodeJS.Timeout | null = null
+let reloads = 0
 
 const listeners = new Set<(next: ObsState) => void>()
 
@@ -53,19 +61,77 @@ async function refresh(): Promise<void> {
   })
 }
 
-async function keepInputAlive(inputName: string): Promise<void> {
+function servedHere(current: unknown, expected: string): boolean {
+  if (typeof current !== 'string' || !current) return false
+  try {
+    const target = new URL(current)
+    const served = new URL(expected)
+    return (
+      target.protocol === served.protocol &&
+      target.port === served.port &&
+      LOOPBACK.has(target.hostname)
+    )
+  } catch {
+    return false
+  }
+}
+
+async function syncInput(inputName: string, url: string): Promise<void> {
   if (!inputName) return
   try {
     const { inputSettings } = await obs.call('GetInputSettings', { inputName })
-    if (inputSettings.shutdown === false && inputSettings.restart_when_active === false) return
-    await obs.call('SetInputSettings', {
-      inputName,
-      inputSettings: { ...ALWAYS_LIVE },
-      overlay: true
-    })
+    const patch: Record<string, string | boolean> = {}
+    if (inputSettings.shutdown !== false) patch.shutdown = false
+    if (inputSettings.restart_when_active !== false) patch.restart_when_active = false
+    if (url && !servedHere(inputSettings.url, url)) patch.url = url
+    if (Object.keys(patch).length === 0) return
+    await obs.call('SetInputSettings', { inputName, inputSettings: patch, overlay: true })
   } catch (cause) {
     void cause
   }
+}
+
+async function reloadInput(inputName: string): Promise<void> {
+  if (!inputName) return
+  try {
+    await obs.call('PressInputPropertiesButton', { inputName, propertyName: 'refreshnocache' })
+  } catch (cause) {
+    void cause
+  }
+}
+
+function cancelReload(): void {
+  if (reloadTimer) clearTimeout(reloadTimer)
+  reloadTimer = null
+}
+
+function queueReload(): void {
+  if (reloadTimer || reloads >= RELOAD_CHECKS.length || state.status !== 'conectado') return
+  reloadTimer = setTimeout(() => {
+    reloadTimer = null
+    void reloadIfDetached()
+  }, RELOAD_CHECKS[reloads])
+}
+
+async function reloadIfDetached(): Promise<void> {
+  const overlay = overlayState()
+  if (state.status !== 'conectado' || !overlay.running || overlay.clients > 0) return
+  reloads++
+  await reloadInput(overlayInput)
+  queueReload()
+}
+
+function watchOverlay(): void {
+  cancelReload()
+  reloads = 0
+  queueReload()
+}
+
+async function linkOverlay(): Promise<void> {
+  const { url } = overlayState()
+  linkedUrl = url
+  await syncInput(overlayInput, url)
+  watchOverlay()
 }
 
 function cancelRetry(): void {
@@ -99,7 +165,7 @@ async function attemptConnect(): Promise<ObsState> {
       websocketVersion: identified.obsWebSocketVersion
     })
     await refresh()
-    await keepInputAlive(overlayInput)
+    await linkOverlay()
   } catch (cause) {
     update({
       status: 'desconectado',
@@ -113,6 +179,7 @@ async function attemptConnect(): Promise<ObsState> {
 }
 
 obs.on('ConnectionClosed', () => {
+  cancelReload()
   if (state.status === 'desconectado') return
   update({
     status: 'desconectado',
@@ -132,12 +199,22 @@ obs.on('SceneListChanged', (event) => {
   update({ scenes: event.scenes.map((scene) => String(scene.sceneName)).reverse() })
 })
 
+onOverlayState((overlay) => {
+  if (state.status !== 'conectado') return
+  if (overlay.url !== linkedUrl) {
+    void linkOverlay()
+    return
+  }
+  if (overlay.clients === 0) watchOverlay()
+})
+
 export async function connectObs(next: ObsSettings, inputName: string): Promise<ObsState> {
   settings = next
   overlayInput = inputName
   wanted = true
   attempt = 0
   cancelRetry()
+  cancelReload()
   await disconnectQuietly()
   return attemptConnect()
 }
@@ -153,6 +230,7 @@ async function disconnectQuietly(): Promise<void> {
 export async function disconnectObs(): Promise<ObsState> {
   wanted = false
   cancelRetry()
+  cancelReload()
   await disconnectQuietly()
   update({
     status: 'desconectado',
@@ -210,6 +288,8 @@ export async function autoConfigure(
     createdInput = true
   }
   overlayInput = inputName
+  linkedUrl = url
+  watchOverlay()
   await refresh()
   return { sceneName, inputName, url, createdScene, createdInput }
 }
