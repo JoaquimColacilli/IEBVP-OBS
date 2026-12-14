@@ -16,8 +16,9 @@
     '600 28px "IBM Plex Sans"'
   ]
   var debug = location.search.indexOf('debug=1') >= 0
+  var phase = 'hidden'
   var pending = null
-  var swapTimer = null
+  var revealAfterLeave = false
   var leaveTimer = null
 
   function log(text) {
@@ -38,17 +39,13 @@
     }
   }
 
-  function visible() {
-    return ov.classList.contains('is-visible')
-  }
-
   function key(passage) {
     return passage ? passage.version + '|' + passage.reference + '|' + passage.html.length : ''
   }
 
   function render(passage) {
     var started = performance.now()
-    ov.dataset.fit = passage.fit
+    ov.setAttribute('data-fit', passage.fit)
     el.verse.innerHTML = passage.html
     el.ref.textContent = passage.reference
     el.ver.textContent = passage.version
@@ -56,26 +53,25 @@
     log('render ' + passage.reference + ' ' + (performance.now() - started).toFixed(1) + ' ms')
   }
 
-  function stage(passage) {
-    if (!passage) return
-    pending = passage
-    if (!visible()) flush()
-  }
-
   function flush() {
-    if (!pending) return
+    if (!pending) return false
     var passage = pending
     pending = null
     render(passage)
+    return true
+  }
+
+  function cancelLeave() {
+    if (leaveTimer) clearTimeout(leaveTimer)
+    leaveTimer = null
   }
 
   function reveal() {
-    if (leaveTimer) {
-      clearTimeout(leaveTimer)
-      leaveTimer = null
-    }
+    cancelLeave()
+    revealAfterLeave = false
     ov.classList.remove('is-leaving')
     ov.classList.add('is-visible')
+    phase = 'visible'
     if (!debug) return
     var started = performance.now()
     requestAnimationFrame(function () {
@@ -84,51 +80,83 @@
   }
 
   function revealNextFrame() {
+    phase = 'revealing'
     requestAnimationFrame(function () {
-      requestAnimationFrame(reveal)
+      requestAnimationFrame(function () {
+        if (phase === 'revealing') reveal()
+      })
     })
   }
 
+  function finishLeave() {
+    leaveTimer = null
+    ov.classList.remove('is-leaving')
+    phase = 'hidden'
+    var changed = flush()
+    if (!revealAfterLeave) return
+    revealAfterLeave = false
+    if (changed) revealNextFrame()
+    else reveal()
+  }
+
+  function leave() {
+    ov.classList.add('is-leaving')
+    ov.classList.remove('is-visible')
+    phase = 'leaving'
+    cancelLeave()
+    leaveTimer = setTimeout(finishLeave, OUT_MS)
+  }
+
+  function stage(passage) {
+    if (!passage) return
+    pending = passage
+    if (phase === 'hidden' || phase === 'revealing') flush()
+  }
+
   function show() {
-    if (!visible()) {
-      if (!pending) {
-        reveal()
-        return
-      }
-      flush()
-      revealNextFrame()
+    if (phase === 'hidden') {
+      if (flush()) revealNextFrame()
+      else reveal()
       return
     }
-    if (!pending) return
-    hide()
-    if (swapTimer) clearTimeout(swapTimer)
-    swapTimer = setTimeout(function () {
-      swapTimer = null
-      flush()
-      revealNextFrame()
-    }, OUT_MS)
+    if (phase === 'leaving') {
+      if (pending) revealAfterLeave = true
+      else reveal()
+      return
+    }
+    if (phase === 'revealing' || !pending) return
+    revealAfterLeave = true
+    leave()
   }
 
   function hide() {
-    if (!visible()) return
-    ov.classList.add('is-leaving')
-    ov.classList.remove('is-visible')
-    if (leaveTimer) clearTimeout(leaveTimer)
-    leaveTimer = setTimeout(function () {
-      leaveTimer = null
+    revealAfterLeave = false
+    if (phase === 'revealing') {
+      phase = 'hidden'
+      return
+    }
+    if (phase === 'visible') leave()
+  }
+
+  function sync(message) {
+    cancelLeave()
+    revealAfterLeave = false
+    pending = message.passage
+    flush()
+    if (message.visible) {
+      reveal()
+    } else if (phase === 'visible') {
+      leave()
+    } else {
       ov.classList.remove('is-leaving')
-    }, OUT_MS)
+      ov.classList.remove('is-visible')
+      phase = 'hidden'
+    }
+    if (key(message.staged) !== key(message.passage)) stage(message.staged)
   }
 
   function apply(message) {
-    if (message.type === 'estado') {
-      pending = message.passage
-      flush()
-      if (message.visible) reveal()
-      else hide()
-      if (key(message.staged) !== key(message.passage)) stage(message.staged)
-      return
-    }
+    if (message.type === 'estado') sync(message)
     if (message.type === 'contenido') stage(message.passage)
     if (message.type === 'mostrar') show()
     if (message.type === 'ocultar') hide()
