@@ -254,6 +254,21 @@ export async function setScene(sceneName: string): Promise<void> {
   update({ currentScene: sceneName })
 }
 
+async function placeInput(sceneName: string, inputName: string): Promise<void> {
+  const { sceneItems } = await obs.call('GetSceneItemList', { sceneName })
+  const item = sceneItems.find((entry) => String(entry.sourceName) === inputName)
+  if (!item) {
+    await obs.call('CreateSceneItem', { sceneName, sourceName: inputName, sceneItemEnabled: true })
+    return
+  }
+  if (item.sceneItemEnabled === true) return
+  await obs.call('SetSceneItemEnabled', {
+    sceneName,
+    sceneItemId: Number(item.sceneItemId),
+    sceneItemEnabled: true
+  })
+}
+
 export async function autoConfigure(
   sceneName: string,
   inputName: string,
@@ -277,6 +292,7 @@ export async function autoConfigure(
   const exists = inputs.inputs.some((input) => String(input.inputName) === inputName)
   if (exists) {
     await obs.call('SetInputSettings', { inputName, inputSettings, overlay: true })
+    await placeInput(sceneName, inputName)
   } else {
     await obs.call('CreateInput', {
       sceneName,
@@ -289,6 +305,7 @@ export async function autoConfigure(
   }
   overlayInput = inputName
   linkedUrl = url
+  if (exists && overlayState().clients === 0) await reloadInput(inputName)
   watchOverlay()
   await refresh()
   return { sceneName, inputName, url, createdScene, createdInput }
