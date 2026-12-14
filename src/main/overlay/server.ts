@@ -152,7 +152,12 @@ export async function stopOverlayServer(): Promise<void> {
     for (const client of currentSockets.clients) client.terminate()
     await new Promise<void>((resolve) => currentSockets.close(() => resolve()))
   }
-  if (current) await new Promise<void>((resolve) => current.close(() => resolve()))
+  if (current) {
+    await new Promise<void>((resolve) => {
+      current.close(() => resolve())
+      current.closeAllConnections()
+    })
+  }
 }
 
 function same(one: Passage | null, other: Passage): boolean {
