@@ -260,6 +260,9 @@ export default function Consola(props: Props): React.JSX.Element {
   )
 
   const position = props.selected >= 0 ? `${props.selected + 1}/${props.queue.length}` : ''
+  const rango = [props.prevVerse, props.nextVerse].some(
+    (reference) => reference && shortReference(reference).includes('-')
+  )
   const prevQueue = props.selected > 0 ? props.queue[props.selected - 1] : null
   const nextQueue =
     props.queue.length > 0 && props.selected < props.queue.length - 1
@@ -385,7 +388,12 @@ export default function Consola(props: Props): React.JSX.Element {
         )}
 
         <nav className="pasos" aria-label="Recorrer">
-          <div className="pasos-grupo" role="group" aria-label="Versículo">
+          <div
+            className="pasos-grupo"
+            role="group"
+            aria-label="Versículo"
+            data-rango={rango || undefined}
+          >
             <button
               className="paso"
               type="button"

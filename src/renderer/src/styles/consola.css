@@ -395,6 +395,12 @@
   .accion-atajo {
     display: none;
   }
+  .pasos-grupo[data-rango] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .pasos-grupo[data-rango] .pasos-nombre {
+    display: none;
+  }
 }
 
 @container deck (max-width: 360px) {
