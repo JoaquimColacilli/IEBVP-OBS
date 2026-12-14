@@ -445,24 +445,31 @@
 }
 
 .monitor {
-  --monitor-alto: calc(100cqh - 460px);
+  --monitor-alto: calc(100cqh - 464px);
   display: flex;
   flex-direction: column;
   gap: var(--e-2);
   width: min(100%, max(15rem, var(--monitor-alto) * 16 / 9));
   align-self: center;
+  container: monitor / inline-size;
+}
+
+@container monitor (max-width: 480px) {
+  .monitor-barra:has(.monitor-comp) .monitor-ref {
+    display: none;
+  }
 }
 
 .deck:has(.aviso) .monitor {
-  --monitor-alto: calc(100cqh - 508px);
+  --monitor-alto: calc(100cqh - 512px);
 }
 
 @container consola (max-height: 660px) {
   .monitor {
-    --monitor-alto: calc(100cqh - 332px);
+    --monitor-alto: calc(100cqh - 336px);
   }
   .deck:has(.aviso) .monitor {
-    --monitor-alto: calc(100cqh - 380px);
+    --monitor-alto: calc(100cqh - 384px);
   }
 }
 
@@ -470,7 +477,7 @@
   display: flex;
   align-items: center;
   gap: var(--e-3);
-  min-height: 22px;
+  min-height: 26px;
   font-size: var(--t-1);
 }
 
@@ -497,6 +504,49 @@
   color: var(--tinta-2);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.monitor-comp {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--e-3);
+  margin-inline-start: auto;
+}
+
+.monitor-pendiente {
+  color: var(--ambar);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.segmentos {
+  display: inline-flex;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--r-2);
+  background: var(--hundido);
+}
+
+.segmento {
+  min-height: var(--objetivo);
+  padding: 0 var(--e-3);
+  border: 0;
+  border-radius: calc(var(--r-2) - 1px);
+  background: transparent;
+  color: var(--tinta-2);
+  font-size: var(--t-1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.segmento:hover:not([aria-pressed='true']) {
+  color: var(--tinta);
+}
+
+.segmento[aria-pressed='true'] {
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: 0 0 0 1px var(--borde-control);
 }
 
 .monitor[data-estado='aire'] .monitor-tag,
@@ -561,6 +611,19 @@
 .monitor-pantalla .ov-meta,
 .monitor-pantalla .ov-credit {
   will-change: auto;
+}
+
+.monitor-camara {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.monitor-camara.is-vacia {
+  background:
+    radial-gradient(55% 75% at 50% 38%, var(--camara-luz), transparent 72%), var(--camara-sombra);
 }
 
 .ov-probe {
@@ -878,9 +941,9 @@
     gap: var(--e-4);
   }
   .consola:not([data-compact]) .monitor {
-    --monitor-alto: calc(100cqh - 338px);
+    --monitor-alto: calc(100cqh - 342px);
   }
   .consola:not([data-compact]) .deck:has(.aviso) .monitor {
-    --monitor-alto: calc(100cqh - 394px);
+    --monitor-alto: calc(100cqh - 398px);
   }
 }

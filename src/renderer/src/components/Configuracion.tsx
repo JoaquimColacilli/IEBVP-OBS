@@ -3,10 +3,13 @@ import type {
   ObsSettings,
   ObsState,
   OverlayState,
+  Passage,
   Settings,
   UpdateState,
   VersionInfo
 } from '@shared/types'
+import type { Captura } from '../lib/format'
+import Apariencia from './Apariencia'
 import Icono from './Icono'
 
 interface Props {
@@ -17,9 +20,13 @@ interface Props {
   onAir: boolean
   update: UpdateState
   appVersion: string
+  captura: Captura | null
+  muestra: Passage | null
+  pendiente: boolean
   onSave: (patch: Partial<Settings>) => void
   onTest: (obs: ObsSettings) => Promise<void>
   onAutoconfigure: () => Promise<{ ok: boolean; message: string }>
+  onCapturar: () => Promise<string | null>
   onBack: () => void
 }
 
@@ -244,6 +251,17 @@ export default function Configuracion(props: Props): React.JSX.Element {
           </p>
         </div>
       </section>
+
+      <Apariencia
+        settings={settings}
+        obs={obs}
+        onAir={props.onAir}
+        pendiente={props.pendiente}
+        captura={props.captura}
+        muestra={props.muestra}
+        onSave={props.onSave}
+        onCapturar={props.onCapturar}
+      />
 
       <section className="tarjeta" aria-labelledby={id('volver')}>
         <h2 id={id('volver')}>Al presionar VOLVER</h2>

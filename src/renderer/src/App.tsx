@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   AirState,
+  AppearanceState,
   BookInfo,
   ObsSettings,
   ObsState,
@@ -11,6 +12,7 @@ import type {
   UpdateState,
   VersionInfo
 } from '@shared/types'
+import { APARIENCIA_INICIAL, lookOf } from '@shared/appearance'
 import { sameReference } from '@shared/passage'
 import type { HistoryEntry, ImportReport } from './components/Cola'
 import Configuracion from './components/Configuracion'
@@ -18,7 +20,7 @@ import Consola from './components/Consola'
 import Titlebar from './components/Titlebar'
 import Wizard from './components/Wizard'
 import { partReferences, planFor, prepared } from './lib/fit'
-import { hourOf, messageOf } from './lib/format'
+import { hourOf, messageOf, type Captura } from './lib/format'
 import { chapterVerses, neighbourVerse } from './lib/passage'
 
 const EMPTY_OBS: ObsState = {
@@ -57,6 +59,11 @@ const EMPTY_UPDATE: UpdateState = {
   supported: false
 }
 
+const EMPTY_APPEARANCE: AppearanceState = {
+  look: lookOf(APARIENCIA_INICIAL),
+  pending: false
+}
+
 const FIELDS = 'input, select, textarea, button, a[href], summary, [tabindex], [contenteditable]'
 
 export default function App(): React.JSX.Element | null {
@@ -67,6 +74,8 @@ export default function App(): React.JSX.Element | null {
   const [air, setAir] = useState<AirState>(EMPTY_AIR)
   const [overlay, setOverlay] = useState<OverlayState>(EMPTY_OVERLAY)
   const [update, setUpdate] = useState<UpdateState>(EMPTY_UPDATE)
+  const [appearance, setAppearance] = useState<AppearanceState>(EMPTY_APPEARANCE)
+  const [captura, setCaptura] = useState<Captura | null>(null)
   const [appVersion, setAppVersion] = useState('')
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<SearchResult | null>(null)
@@ -85,6 +94,7 @@ export default function App(): React.JSX.Element | null {
   const canEmitRef = useRef(false)
   const livePassageRef = useRef<Passage | null>(null)
   const overlayRef = useRef<OverlayState>(EMPTY_OVERLAY)
+  const compRef = useRef(EMPTY_APPEARANCE.look.comp)
 
   useEffect(() => {
     queueRef.current = queue
@@ -93,6 +103,12 @@ export default function App(): React.JSX.Element | null {
   useEffect(() => {
     overlayRef.current = overlay
   }, [overlay])
+
+  const comp = appearance.look.comp
+
+  useEffect(() => {
+    compRef.current = comp
+  }, [comp])
 
   useEffect(() => {
     booksRef.current = books
@@ -112,35 +128,41 @@ export default function App(): React.JSX.Element | null {
       api.air.state(),
       api.overlay.state(),
       api.update.state(),
-      api.app.info()
-    ]).then(([nextSettings, nextVersions, nextObs, nextAir, nextOverlay, nextUpdate, info]) => {
-      setSettings(nextSettings)
-      setVersions(nextVersions)
-      setObs(nextObs)
-      setAir(nextAir)
-      setOverlay(nextOverlay)
-      setUpdate(nextUpdate)
-      setAppVersion(info.version)
-    })
+      api.app.info(),
+      api.appearance.state()
+    ]).then(
+      ([nextSettings, nextVersions, nextObs, nextAir, nextOverlay, nextUpdate, info, look]) => {
+        setSettings(nextSettings)
+        setVersions(nextVersions)
+        setObs(nextObs)
+        setAir(nextAir)
+        setOverlay(nextOverlay)
+        setUpdate(nextUpdate)
+        setAppVersion(info.version)
+        setAppearance(look)
+      }
+    )
     const off = [
       api.onObsState(setObs),
       api.onAirState(setAir),
       api.onOverlayState(setOverlay),
       api.onUpdateState(setUpdate),
-      api.onSettings(setSettings)
+      api.onSettings(setSettings),
+      api.onAppearance(setAppearance)
     ]
     return () => off.forEach((unsubscribe) => unsubscribe())
   }, [])
 
-  const staged = result?.ok ? result.passage : null
+  const found = result?.ok ? result.passage : null
+  const staged = useMemo(() => (found ? prepared(found, comp) : null), [found, comp])
   const live = air.onAir ? air.passage : null
   const shown = staged ?? live
-  const plan = staged ? planFor(staged) : null
+  const plan = staged ? planFor(staged, comp) : null
   const blocked = staged && plan && !plan.fits ? partReferences(staged, plan.parts) : null
 
   useEffect(() => {
-    if (staged && planFor(staged).fits) void window.versiculos.air.preview(staged)
-  }, [staged])
+    if (staged && planFor(staged, comp).fits) void window.versiculos.air.preview(staged)
+  }, [staged, comp])
 
   useEffect(() => {
     shownRef.current = shown
@@ -205,7 +227,7 @@ export default function App(): React.JSX.Element | null {
   }, [])
 
   const emit = useCallback(async (passage: Passage) => {
-    const next = await window.versiculos.air.show(passage)
+    const next = await window.versiculos.air.show(prepared(passage, compRef.current))
     setElapsed(0)
     setAir(next)
     setFailure(null)
@@ -226,7 +248,7 @@ export default function App(): React.JSX.Element | null {
 
   const emitLive = useCallback(
     async (passage: Passage) => {
-      if (!canEmitRef.current || !planFor(passage).fits) return
+      if (!canEmitRef.current || !planFor(passage, compRef.current).fits) return
       if (sameReference(livePassageRef.current, passage)) return
       if (overlayRef.current.clients === 0) return
       try {
@@ -252,7 +274,7 @@ export default function App(): React.JSX.Element | null {
         setResult(found)
         return
       }
-      const passage = prepared(found.passage)
+      const passage = found.passage
       setResult({ ok: true, passage })
       setSelected(enqueue(passage, options.replacing ?? -1))
       if (options.emit !== false) await emitLive(passage)
@@ -277,9 +299,8 @@ export default function App(): React.JSX.Element | null {
   )
 
   const pick = useCallback((index: number): Passage | null => {
-    const stored = queueRef.current[index]
-    if (!stored) return null
-    const passage = prepared(stored)
+    const passage = queueRef.current[index]
+    if (!passage) return null
     setSelected(index)
     setQuery(passage.reference)
     setResult({ ok: true, passage })
@@ -297,7 +318,7 @@ export default function App(): React.JSX.Element | null {
 
   const goLive = useCallback(async () => {
     if (!staged || obs.status !== 'conectado' || overlay.clients === 0) return
-    if (!planFor(staged).fits) return
+    if (!planFor(staged, comp).fits) return
     if (!sameReference(livePassageRef.current, staged)) {
       try {
         await emit(staged)
@@ -307,7 +328,7 @@ export default function App(): React.JSX.Element | null {
       }
     }
     focusSearch()
-  }, [emit, focusSearch, obs.status, overlay.clients, staged])
+  }, [comp, emit, focusSearch, obs.status, overlay.clients, staged])
 
   const goBack = useCallback(async () => {
     const next = await window.versiculos.air.back()
@@ -382,13 +403,13 @@ export default function App(): React.JSX.Element | null {
   const split = useCallback(async () => {
     if (!result?.ok) return
     const whole = result.passage
-    const wholePlan = planFor(whole)
+    const wholePlan = planFor(whole, compRef.current)
     if (wholePlan.fits || wholePlan.parts.length < 2) return
     const found = await window.versiculos.bible.searchMany(
       partReferences(whole, wholePlan.parts),
       whole.version
     )
-    const pieces = found.flatMap((item) => (item.ok ? [prepared(item.passage)] : []))
+    const pieces = found.flatMap((item) => (item.ok ? [item.passage] : []))
     if (pieces.length !== wholePlan.parts.length) return
     const current = queueRef.current
     const at = current.findIndex((item) => sameReference(item, whole))
@@ -438,6 +459,25 @@ export default function App(): React.JSX.Element | null {
   const reloadOverlay = useCallback(async () => {
     await window.versiculos.obs.reloadOverlay()
   }, [])
+
+  const capturar = useCallback(async (): Promise<string | null> => {
+    try {
+      const url = await window.versiculos.obs.screenshot()
+      setCaptura({ url, at: Date.now() })
+      return null
+    } catch (cause) {
+      return messageOf(cause)
+    }
+  }, [])
+
+  const sobreCamara = useCallback(
+    (on: boolean) => {
+      if (!settings || settings.apariencia.camara === on) return
+      save({ apariencia: { ...settings.apariencia, camara: on } })
+      if (on && !air.onAir && obs.status === 'conectado') void capturar()
+    },
+    [air.onAir, capturar, obs.status, save, settings]
+  )
 
   const onConsole = Boolean(settings?.wizardDone) && !showConfig
 
@@ -558,9 +598,13 @@ export default function App(): React.JSX.Element | null {
           onAir={air.onAir}
           update={update}
           appVersion={appVersion}
+          captura={captura}
+          muestra={shown}
+          pendiente={appearance.pending}
           onSave={save}
           onTest={test}
           onAutoconfigure={autoconfigure}
+          onCapturar={capturar}
           onBack={() => setShowConfig(false)}
         />
       ) : (
@@ -586,6 +630,10 @@ export default function App(): React.JSX.Element | null {
           prevVerse={prevVerse}
           nextVerse={nextVerse}
           inputRef={inputRef}
+          look={appearance.look}
+          captura={captura}
+          pendiente={appearance.pending}
+          onSobreCamara={sobreCamara}
           onQuery={setQuery}
           onSubmit={submit}
           onVersion={changeVersion}

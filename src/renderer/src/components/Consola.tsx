@@ -2,6 +2,7 @@ import { useRef, useState, type RefObject } from 'react'
 import type {
   AirState,
   BookInfo,
+  Look,
   ObsState,
   OverlayState,
   Passage,
@@ -11,7 +12,7 @@ import type {
   VersionInfo
 } from '@shared/types'
 import { sameReference } from '@shared/passage'
-import { hourOf } from '../lib/format'
+import { hourOf, type Captura } from '../lib/format'
 import { shortReference } from '../lib/passage'
 import Atajos from './Atajos'
 import BookBrowser from './BookBrowser'
@@ -42,6 +43,10 @@ interface Props {
   prevVerse: string | null
   nextVerse: string | null
   inputRef: RefObject<HTMLInputElement | null>
+  look: Look
+  captura: Captura | null
+  pendiente: boolean
+  onSobreCamara: (on: boolean) => void
   onQuery: (value: string) => void
   onSubmit: () => void
   onVersion: (version: string) => void
@@ -310,7 +315,13 @@ export default function Consola(props: Props): React.JSX.Element {
             shown={props.shown}
             result={props.result}
             blocked={Boolean(props.blocked)}
+            look={props.look}
+            captura={props.captura}
+            fuente={settings.apariencia.fuente}
+            sobreCamara={settings.apariencia.camara}
+            pendiente={props.pendiente}
             onCandidate={props.onCandidate}
+            onSobreCamara={props.onSobreCamara}
           />
         )}
 

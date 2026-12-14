@@ -1,8 +1,17 @@
-import type { Fit, Passage, PassageVerse } from '@shared/types'
+import type { Composicion, Fit, Passage, PassageVerse } from '@shared/types'
 import { fitFor, referenceOf, versesHtml, versesText } from '@shared/passage'
 
-const COMFORT = 820
-const LIMIT = 852
+interface Limits {
+  comfort: number
+  limit: number
+}
+
+const LIMITS: Record<Composicion, Limits> = {
+  pantalla: { comfort: 820, limit: 852 },
+  velo: { comfort: 820, limit: 852 },
+  franja: { comfort: 470, limit: 540 }
+}
+
 const MAX_PART_TEXT = 1200
 
 export interface Plan {
@@ -44,9 +53,10 @@ function ensureProbe(): Probe {
   return probe
 }
 
-function heightOf(passage: Passage, verses: PassageVerse[], fit: Fit): number {
+function heightOf(passage: Passage, verses: PassageVerse[], fit: Fit, comp: Composicion): number {
   const box = ensureProbe()
   box.frame.dataset.fit = fit
+  box.frame.dataset.comp = comp
   box.verse.innerHTML = versesHtml(verses)
   box.reference.textContent = referenceOf(
     passage.book,
@@ -62,7 +72,8 @@ function naturalFit(verses: PassageVerse[]): Fit {
   return fitFor(versesText(verses).length)
 }
 
-function greedyParts(passage: Passage): PassageVerse[][] {
+function greedyParts(passage: Passage, comp: Composicion): PassageVerse[][] {
+  const { comfort } = LIMITS[comp]
   const verses = passage.verses
   const parts: PassageVerse[][] = []
   let start = 0
@@ -71,8 +82,8 @@ function greedyParts(passage: Passage): PassageVerse[][] {
     for (let next = start + 2; next <= verses.length; next++) {
       const slice = verses.slice(start, next)
       const fit = naturalFit(slice)
-      if (heightOf(passage, slice, fit) <= COMFORT) end = next
-      else if (fit === 'l' || versesText(slice).length > MAX_PART_TEXT) break
+      if (heightOf(passage, slice, fit, comp) <= comfort) end = next
+      else if (comp === 'franja' || fit === 'l' || versesText(slice).length > MAX_PART_TEXT) break
     }
     parts.push(verses.slice(start, end))
     start = end
@@ -110,37 +121,41 @@ function evenParts(verses: PassageVerse[], count: number): PassageVerse[][] {
   return parts
 }
 
-function partsOf(passage: Passage): PassageVerse[][] {
-  const greedy = greedyParts(passage)
+function partsOf(passage: Passage, comp: Composicion): PassageVerse[][] {
+  const greedy = greedyParts(passage, comp)
   if (greedy.length < 2) return greedy
   const even = evenParts(passage.verses, greedy.length)
   const fits = even.every(
-    (part) => part.length === 1 || heightOf(passage, part, naturalFit(part)) <= COMFORT
+    (part) =>
+      part.length === 1 || heightOf(passage, part, naturalFit(part), comp) <= LIMITS[comp].comfort
   )
   return fits ? even : greedy
 }
 
-function singleVerse(passage: Passage): Fit {
+function singleVerse(passage: Passage, comp: Composicion): Fit {
   const fit = naturalFit(passage.verses)
-  if (heightOf(passage, passage.verses, fit) <= LIMIT) return fit
-  return 'xl'
+  return heightOf(passage, passage.verses, fit, comp) <= LIMITS[comp].limit ? fit : 'xl'
 }
 
-export function planFor(passage: Passage): Plan {
-  const key = `${passage.version}|${passage.reference}`
+export function planFor(passage: Passage, comp: Composicion = 'pantalla'): Plan {
+  const key = `${comp}|${passage.version}|${passage.reference}`
   const known = plans.get(key)
   if (known) return known
   const fit = naturalFit(passage.verses)
   let plan: Plan
-  if (heightOf(passage, passage.verses, fit) <= COMFORT) plan = { fit, fits: true, parts: [] }
-  else if (passage.verses.length === 1) plan = { fit: singleVerse(passage), fits: true, parts: [] }
-  else plan = { fit, fits: false, parts: partsOf(passage) }
+  if (heightOf(passage, passage.verses, fit, comp) <= LIMITS[comp].comfort) {
+    plan = { fit, fits: true, parts: [] }
+  } else if (passage.verses.length === 1) {
+    plan = { fit: singleVerse(passage, comp), fits: true, parts: [] }
+  } else {
+    plan = { fit, fits: false, parts: partsOf(passage, comp) }
+  }
   plans.set(key, plan)
   return plan
 }
 
-export function prepared(passage: Passage): Passage {
-  const { fit } = planFor(passage)
+export function prepared(passage: Passage, comp: Composicion = 'pantalla'): Passage {
+  const { fit } = planFor(passage, comp)
   return fit === passage.fit ? passage : { ...passage, fit }
 }
 
