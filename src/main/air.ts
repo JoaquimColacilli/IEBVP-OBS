@@ -1,6 +1,6 @@
-import type { AirState, ObsState, Passage, Settings } from '@shared/types'
+import type { AirState, Passage, Settings } from '@shared/types'
 import { hideOverlay, overlayState, setOverlayContent, showOverlay } from './overlay/server'
-import { obsState, onObsState, onSceneRenamed, setScene } from './obs/service'
+import { obsState, onObsState, onSceneRenamed, programScene, setScene } from './obs/service'
 import { track } from './timing'
 
 const OUT_MS = 300
@@ -15,6 +15,7 @@ let state: AirState = {
 }
 let backTimer: NodeJS.Timeout | null = null
 let verseScene = ''
+let confirming = false
 
 const listeners = new Set<(next: AirState) => void>()
 
@@ -65,8 +66,8 @@ function samePassage(one: Passage | null, other: Passage): boolean {
   )
 }
 
-function stillOnVerseScene(obs: ObsState): boolean {
-  return obs.status === 'conectado' && obs.currentScene === verseScene
+async function stillOnVerseScene(): Promise<boolean> {
+  return (await programScene()) === verseScene
 }
 
 function returnTarget(settings: Settings): string | null {
@@ -80,13 +81,18 @@ onSceneRenamed((from, to) => {
 
 onObsState((obs) => {
   if (!state.onAir || obs.status !== 'conectado' || !obs.currentScene) return
-  if (obs.currentScene === verseScene) return
-  hideOverlay()
-  update({
-    onAir: false,
-    since: null,
-    previousScene: null,
-    notice: `OBS pasó a la escena «${obs.currentScene}», así que el versículo salió del aire.`
+  if (obs.currentScene === verseScene || confirming) return
+  confirming = true
+  void programScene().then((scene) => {
+    confirming = false
+    if (!state.onAir || !scene || scene === verseScene) return
+    hideOverlay()
+    update({
+      onAir: false,
+      since: null,
+      previousScene: null,
+      notice: `OBS pasó a la escena «${scene}», así que el versículo salió del aire.`
+    })
   })
 })
 
@@ -141,8 +147,9 @@ export async function goBack(settings: Settings): Promise<AirState> {
   if (target && obsState().status === 'conectado') {
     backTimer = setTimeout(() => {
       backTimer = null
-      if (!stillOnVerseScene(obsState())) return
-      setScene(target).catch(() => undefined)
+      void stillOnVerseScene().then((still) => {
+        if (still) setScene(target).catch(() => undefined)
+      })
     }, OUT_MS)
   }
   time.end()
@@ -156,7 +163,7 @@ export async function leaveAir(settings: Settings): Promise<void> {
   update({ onAir: false, since: null, previousScene: null, notice: null })
   cancelBack()
   await new Promise((resolve) => setTimeout(resolve, OUT_MS))
-  if (!target || !stillOnVerseScene(obsState())) return
+  if (!target || !(await stillOnVerseScene())) return
   await withTimeout(setScene(target), SCENE_TIMEOUT).catch(() => undefined)
 }
 

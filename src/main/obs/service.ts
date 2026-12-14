@@ -387,6 +387,19 @@ export async function listScenes(): Promise<string[]> {
   return state.scenes
 }
 
+export async function programScene(): Promise<string | null> {
+  if (state.status !== 'conectado') return null
+  try {
+    const { currentProgramSceneName } = await obs.call('GetCurrentProgramScene')
+    if (currentProgramSceneName !== state.currentScene) {
+      update({ currentScene: currentProgramSceneName })
+    }
+    return currentProgramSceneName
+  } catch {
+    return null
+  }
+}
+
 export async function setScene(sceneName: string): Promise<void> {
   await obs.call('SetCurrentProgramScene', { sceneName })
   update({ currentScene: sceneName })
