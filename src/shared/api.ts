@@ -1,8 +1,10 @@
 import type {
   AirState,
+  AppearanceState,
   AppInfo,
   BookInfo,
   AutoConfigureResult,
+  CameraSource,
   ObsSettings,
   ObsState,
   OverlayState,
@@ -35,9 +37,14 @@ export interface VersiculosApi {
     scenes(): Promise<string[]>
     autoconfigure(): Promise<AutoConfigureResult>
     reloadOverlay(): Promise<boolean>
+    cameraSources(): Promise<CameraSource[]>
+    screenshot(): Promise<string>
   }
   overlay: {
     state(): Promise<OverlayState>
+  }
+  appearance: {
+    state(): Promise<AppearanceState>
   }
   air: {
     state(): Promise<AirState>
@@ -66,4 +73,5 @@ export interface VersiculosApi {
   onOverlayState(listener: (state: OverlayState) => void): Unsubscribe
   onUpdateState(listener: (state: UpdateState) => void): Unsubscribe
   onSettings(listener: (settings: Settings) => void): Unsubscribe
+  onAppearance(listener: (state: AppearanceState) => void): Unsubscribe
 }

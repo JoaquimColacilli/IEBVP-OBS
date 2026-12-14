@@ -1,5 +1,13 @@
+import Store from 'electron-store'
 import { OBSWebSocket } from 'obs-websocket-js'
-import type { AutoConfigureResult, Canvas, ObsSettings, ObsState, Settings } from '@shared/types'
+import type {
+  AutoConfigureResult,
+  CameraSource,
+  Canvas,
+  ObsSettings,
+  ObsState,
+  Settings
+} from '@shared/types'
 import { getSettings, onSettings, setSettings } from '../config'
 import { onOverlayState, overlayState } from '../overlay/server'
 
@@ -12,6 +20,20 @@ const REFRESH_GAP = 20000
 const LOOPBACK = new Set(['localhost', '127.0.0.1'])
 
 const ALWAYS_LIVE = { shutdown: false, restart_when_active: false }
+
+const VIDEO_KINDS = new Set([
+  'dshow_input',
+  'av_capture_input',
+  'macos-avcapture',
+  'v4l2_input',
+  'decklink-input',
+  'ndi_source',
+  'ffmpeg_source'
+])
+
+const SHOT_WIDTH = 480
+
+const placed = new Store<{ camara: string }>({ name: 'obs', defaults: { camara: '' } })
 
 const obs = new OBSWebSocket()
 
@@ -39,6 +61,7 @@ let checking: Promise<void> | null = null
 
 const listeners = new Set<(next: ObsState) => void>()
 const renameListeners = new Set<(from: string, to: string) => void>()
+const readyListeners = new Set<() => void>()
 
 export function obsState(): ObsState {
   return state
@@ -52,6 +75,14 @@ export function onSceneRenamed(listener: (from: string, to: string) => void): vo
   renameListeners.add(listener)
 }
 
+export function onObsReady(listener: () => void): void {
+  readyListeners.add(listener)
+}
+
+function ready(): void {
+  for (const listener of readyListeners) listener()
+}
+
 function update(patch: Partial<ObsState>): void {
   state = { ...state, ...patch }
   for (const listener of listeners) listener(state)
@@ -59,6 +90,12 @@ function update(patch: Partial<ObsState>): void {
 
 function inputName(): string {
   return getSettings().inputName
+}
+
+async function sourceExists(name: string): Promise<boolean> {
+  if (state.scenes.includes(name)) return true
+  const { inputs } = await obs.call('GetInputList', {})
+  return inputs.some((input) => String(input.inputName) === name)
 }
 
 function describe(cause: unknown): string {
@@ -117,6 +154,10 @@ async function inspectTargets(): Promise<void> {
     } else if (item.sceneItemEnabled !== true) {
       warning = `La Browser Source «${input}» está oculta en la escena «${sceneName}». Recrear la escena la muestra.`
     }
+  }
+  const { camara, fuente } = getSettings().apariencia
+  if (!warning && camara && fuente && !(await sourceExists(fuente))) {
+    warning = `La fuente de cámara «${fuente}» ya no está en OBS. Elegí otra en Configuración → Apariencia.`
   }
   if (state.status === 'conectado') update({ warning })
 }
@@ -268,6 +309,7 @@ async function attemptConnect(): Promise<ObsState> {
     await readCanvas().catch(() => undefined)
     await linkOverlay()
     checkTargets()
+    ready()
   } catch (cause) {
     update({
       status: 'desconectado',
@@ -311,6 +353,8 @@ obs.on('SceneNameChanged', (event) => {
   const patch: Partial<Settings> = {}
   if (current.sceneName === from) patch.sceneName = to
   if (current.returnScene === from) patch.returnScene = to
+  if (current.apariencia.fuente === from) patch.apariencia = { ...current.apariencia, fuente: to }
+  if (placed.get('camara') === from) placed.set('camara', to)
   if (Object.keys(patch).length) setSettings(patch)
   update({
     scenes: state.scenes.map((name) => (name === from ? to : name)),
@@ -324,12 +368,21 @@ obs.on('SceneListChanged', (event) => {
 })
 
 obs.on('InputNameChanged', (event) => {
-  if (event.oldInputName === inputName()) setSettings({ inputName: event.inputName })
+  const current = getSettings()
+  const patch: Partial<Settings> = {}
+  if (event.oldInputName === current.inputName) patch.inputName = event.inputName
+  if (event.oldInputName === current.apariencia.fuente) {
+    patch.apariencia = { ...current.apariencia, fuente: event.inputName }
+  }
+  if (placed.get('camara') === event.oldInputName) placed.set('camara', event.inputName)
+  if (Object.keys(patch).length) setSettings(patch)
   checkTargets()
 })
 
 obs.on('InputRemoved', (event) => {
-  if (event.inputName === inputName()) checkTargets()
+  if (event.inputName === inputName() || event.inputName === getSettings().apariencia.fuente) {
+    checkTargets()
+  }
 })
 
 obs.on('SceneItemCreated', (event) => {
@@ -354,11 +407,17 @@ onOverlayState((overlay) => {
   refreshOutdated()
 })
 
-let watched = { sceneName: getSettings().sceneName, inputName: getSettings().inputName }
+function watchedOf(settings: Settings): string {
+  const { camara, fuente } = settings.apariencia
+  return [settings.sceneName, settings.inputName, camara ? fuente : ''].join('\n')
+}
+
+let watched = watchedOf(getSettings())
 
 onSettings((next) => {
-  if (next.sceneName === watched.sceneName && next.inputName === watched.inputName) return
-  watched = { sceneName: next.sceneName, inputName: next.inputName }
+  const now = watchedOf(next)
+  if (now === watched) return
+  watched = now
   checkTargets()
 })
 
@@ -511,5 +570,134 @@ export async function autoConfigure(
   watchOverlay()
   await refresh()
   checkTargets()
+  ready()
   return { sceneName, inputName: name, url, canvas, createdScene, createdInput }
+}
+
+async function childScenes(name: string, group: boolean): Promise<string[]> {
+  const { sceneItems } = group
+    ? await obs.call('GetGroupSceneItemList', { sceneName: name })
+    : await obs.call('GetSceneItemList', { sceneName: name })
+  return sceneItems
+    .filter((item) => item.sourceType === 'OBS_SOURCE_TYPE_SCENE')
+    .map((item) => String(item.sourceName))
+}
+
+export async function listCameraSources(): Promise<CameraSource[]> {
+  if (state.status !== 'conectado') return []
+  const verse = getSettings().sceneName
+  const [{ scenes }, { inputs }, { groups }] = await Promise.all([
+    obs.call('GetSceneList'),
+    obs.call('GetInputList', {}),
+    obs.call('GetGroupList')
+  ])
+  const names = scenes.map((scene) => String(scene.sceneName)).reverse()
+  const groupNames = new Set(groups.map(String))
+  const children = new Map<string, string[]>()
+  const visit = async (name: string): Promise<string[]> => {
+    const known = children.get(name)
+    if (known) return known
+    const found = await childScenes(name, groupNames.has(name)).catch(() => [])
+    children.set(name, found)
+    return found
+  }
+  const reaches = async (name: string, seen: Set<string>): Promise<boolean> => {
+    if (name === verse) return true
+    if (seen.has(name)) return false
+    seen.add(name)
+    for (const child of await visit(name)) {
+      if (await reaches(child, seen)) return true
+    }
+    return false
+  }
+  const usable: CameraSource[] = []
+  for (const name of names) {
+    if (!(await reaches(name, new Set()))) usable.push({ name, kind: 'escena' })
+  }
+  for (const input of inputs) {
+    const kind = String(input.unversionedInputKind ?? input.inputKind)
+    if (VIDEO_KINDS.has(kind)) usable.push({ name: String(input.inputName), kind: 'entrada' })
+  }
+  return usable
+}
+
+async function fillCanvas(sceneName: string, sceneItemId: number): Promise<void> {
+  const canvas = state.canvas ?? (await readCanvas())
+  await obs.call('SetSceneItemTransform', {
+    sceneName,
+    sceneItemId,
+    sceneItemTransform: {
+      positionX: 0,
+      positionY: 0,
+      rotation: 0,
+      alignment: 5,
+      boundsType: 'OBS_BOUNDS_SCALE_OUTER',
+      boundsAlignment: 0,
+      boundsWidth: canvas.width,
+      boundsHeight: canvas.height,
+      cropLeft: 0,
+      cropRight: 0,
+      cropTop: 0,
+      cropBottom: 0
+    }
+  })
+}
+
+export async function syncCamera(fuente: string, enabled: boolean): Promise<void> {
+  if (state.status !== 'conectado') return
+  const { sceneName, inputName: overlayName } = getSettings()
+  if (!state.scenes.includes(sceneName)) return
+  const { sceneItems } = await obs.call('GetSceneItemList', { sceneName })
+  const find = (name: string): (typeof sceneItems)[number] | undefined =>
+    name ? sceneItems.find((item) => String(item.sourceName) === name) : undefined
+  const previous = placed.get('camara')
+  if (previous && previous !== fuente) {
+    const old = find(previous)
+    if (old && old.sceneItemEnabled === true) {
+      await obs.call('SetSceneItemEnabled', {
+        sceneName,
+        sceneItemId: Number(old.sceneItemId),
+        sceneItemEnabled: false
+      })
+    }
+  }
+  if (!fuente || fuente === sceneName || fuente === overlayName) return
+  const existing = find(fuente)
+  let sceneItemId: number
+  let current: boolean
+  if (!existing) {
+    if (!enabled) return
+    const created = await obs.call('CreateSceneItem', {
+      sceneName,
+      sourceName: fuente,
+      sceneItemEnabled: false
+    })
+    sceneItemId = created.sceneItemId
+    current = false
+    await obs.call('SetSceneItemIndex', { sceneName, sceneItemId, sceneItemIndex: 0 })
+    await fillCanvas(sceneName, sceneItemId)
+  } else {
+    sceneItemId = Number(existing.sceneItemId)
+    current = existing.sceneItemEnabled === true
+    const overlayItem = find(overlayName)
+    if (overlayItem && Number(existing.sceneItemIndex) > Number(overlayItem.sceneItemIndex)) {
+      await obs.call('SetSceneItemIndex', { sceneName, sceneItemId, sceneItemIndex: 0 })
+    }
+  }
+  placed.set('camara', fuente)
+  if (current !== enabled) {
+    await obs.call('SetSceneItemEnabled', { sceneName, sceneItemId, sceneItemEnabled: enabled })
+  }
+}
+
+export async function screenshotSource(name: string): Promise<string> {
+  if (state.status !== 'conectado') throw new Error('OBS no está conectado')
+  if (!name) throw new Error('Elegí primero la fuente de la cámara')
+  const { imageData } = await obs.call('GetSourceScreenshot', {
+    sourceName: name,
+    imageFormat: 'jpg',
+    imageWidth: SHOT_WIDTH,
+    imageCompressionQuality: 70
+  })
+  return imageData
 }

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import type {
   AirState,
+  AppearanceState,
   ObsState,
   OverlayState,
   Passage,
@@ -12,14 +13,17 @@ import { airState, blankAir, goBack, goLive, onAirState, previewAir, resetAir } 
 import { defaultVersion, hasVersion, listBooks, listVersions } from './bible/library'
 import { search } from './bible/reference'
 import { getSettings, onSettings, sanitize, sanitizeObs, setSettings } from './config'
+import { appearanceState, onAppearanceState } from './look'
 import {
   autoConfigure,
   connectObs,
   disconnectObs,
+  listCameraSources,
   listScenes,
   obsState,
   onObsState,
-  reloadOverlay
+  reloadOverlay,
+  screenshotSource
 } from './obs/service'
 import { checkForUpdates, installUpdate, onUpdateState, updateState } from './updater'
 import { setCompact } from './window'
@@ -34,7 +38,7 @@ let paths: OverlayPaths | null = null
 
 function broadcast(
   channel: string,
-  payload: ObsState | AirState | OverlayState | UpdateState | Settings
+  payload: ObsState | AirState | OverlayState | UpdateState | Settings | AppearanceState
 ): void {
   for (const window of BrowserWindow.getAllWindows()) window.webContents.send(channel, payload)
 }
@@ -52,6 +56,7 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
   onOverlayState((state) => broadcast('overlay:state', state))
   onUpdateState((state) => broadcast('update:state', state))
   onSettings((settings) => broadcast('settings:state', settings))
+  onAppearanceState((state) => broadcast('appearance:state', state))
 
   ipcMain.handle('settings:get', () => getSettings())
 
@@ -98,7 +103,14 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
     return result
   })
 
+  ipcMain.handle('obs:cameraSources', () => listCameraSources())
+  ipcMain.handle('obs:screenshot', () => {
+    if (airState().onAir) throw new Error('La imagen de la cámara se actualiza fuera del aire.')
+    return screenshotSource(getSettings().apariencia.fuente)
+  })
+
   ipcMain.handle('overlay:state', () => overlayState())
+  ipcMain.handle('appearance:state', () => appearanceState())
 
   ipcMain.handle('air:state', () => airState())
   ipcMain.handle('air:preview', (_event, passage: Passage | null) => {

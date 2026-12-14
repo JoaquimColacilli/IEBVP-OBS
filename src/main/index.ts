@@ -7,6 +7,7 @@ import { setBiblesDir } from './bible/library'
 import { getSettings } from './config'
 import { registerIpc } from './ipc'
 import { confirmLeave } from './leave'
+import { startLook } from './look'
 import { connectObs } from './obs/service'
 import { startOverlayServer, stopOverlayServer, type OverlayPaths } from './overlay/server'
 import { resourcePath } from './resources'
@@ -81,6 +82,7 @@ async function start(): Promise<void> {
   }
 
   registerIpc(paths)
+  startLook()
 
   const settings = getSettings()
   await startOverlayServer(paths, settings.overlayPort)
