@@ -146,7 +146,9 @@ function Estado(props: Props): React.JSX.Element {
       </button>
     ))
   } else if (blocked && staged) {
-    message = (
+    message = props.compact ? (
+      <strong>{staged.reference} no entra entero.</strong>
+    ) : (
       <>
         <strong>{staged.reference} no entra entero en pantalla.</strong> Partilo en {blocked.length}{' '}
         para emitirlo.
@@ -166,6 +168,13 @@ function Estado(props: Props): React.JSX.Element {
           {staged.reference} · {staged.version}
         </strong>{' '}
         sin emitir. Enter lo saca al aire.
+      </>
+    )
+  } else if (air.onAir && live && props.compact) {
+    message = (
+      <>
+        <strong>Al aire</strong>
+        {air.since !== null && ` desde las ${hourOf(air.since)}`}. VOLVER lleva a {target}.
       </>
     )
   } else if (air.onAir && live) {
@@ -188,6 +197,8 @@ function Estado(props: Props): React.JSX.Element {
         listo. Ctrl + Enter lo saca al aire.
       </>
     )
+  } else if (props.compact) {
+    message = <>Escribí una referencia y presioná Enter.</>
   } else {
     message = <>Escribí una referencia, por ejemplo jn 3 16 o salmo 23, y presioná Enter.</>
   }
