@@ -2,9 +2,11 @@ import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { airState } from './air'
 import { setBiblesDir } from './bible/library'
 import { getSettings } from './config'
 import { registerIpc } from './ipc'
+import { confirmLeave } from './leave'
 import { connectObs } from './obs/service'
 import { startOverlayServer, stopOverlayServer, type OverlayPaths } from './overlay/server'
 import { resourcePath } from './resources'
@@ -30,6 +32,14 @@ function createWindow(): void {
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
+  })
+
+  mainWindow.on('close', (event) => {
+    if (!airState().onAir) return
+    event.preventDefault()
+    void confirmLeave(mainWindow, 'cerrar').then((leave) => {
+      if (leave) mainWindow.close()
+    })
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {

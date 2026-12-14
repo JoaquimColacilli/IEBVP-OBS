@@ -1,6 +1,7 @@
-import { app } from 'electron'
+import { app, type BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateState } from '@shared/types'
+import { confirmLeave } from './leave'
 
 const INTERVAL = 30 * 60 * 1000
 
@@ -60,6 +61,8 @@ export function checkForUpdates(): UpdateState {
   return state
 }
 
-export function installUpdate(): void {
-  if (state.status === 'listo') autoUpdater.quitAndInstall(false, true)
+export async function installUpdate(window: BrowserWindow | null): Promise<void> {
+  if (state.status !== 'listo') return
+  if (!(await confirmLeave(window, 'actualizar'))) return
+  autoUpdater.quitAndInstall(false, true)
 }

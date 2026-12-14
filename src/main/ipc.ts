@@ -114,7 +114,9 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
 
   ipcMain.handle('update:state', () => updateState())
   ipcMain.handle('update:check', () => checkForUpdates())
-  ipcMain.handle('update:install', () => installUpdate())
+  ipcMain.handle('update:install', (event) =>
+    installUpdate(BrowserWindow.fromWebContents(event.sender))
+  )
 
   ipcMain.handle('window:minimize', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.minimize()

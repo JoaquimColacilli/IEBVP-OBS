@@ -148,6 +148,17 @@ export async function goBack(settings: Settings): Promise<AirState> {
   return state
 }
 
+export async function leaveAir(settings: Settings): Promise<void> {
+  if (!state.onAir) return
+  const target = returnTarget(settings)
+  hideOverlay()
+  update({ onAir: false, since: null, previousScene: null, notice: null })
+  cancelBack()
+  await new Promise((resolve) => setTimeout(resolve, OUT_MS))
+  if (!target || !stillOnVerseScene(obsState())) return
+  await withTimeout(setScene(target), SCENE_TIMEOUT).catch(() => undefined)
+}
+
 export function blankAir(): AirState {
   if (!state.onAir) return state
   hideOverlay()
