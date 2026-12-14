@@ -9,3 +9,8 @@ release
 *.log*
 scripts/.cache
 icon-preview.html
+
+.impeccable/critique/
+.impeccable/review/
+.impeccable/live/sessions/
+.impeccable/config.local.json
