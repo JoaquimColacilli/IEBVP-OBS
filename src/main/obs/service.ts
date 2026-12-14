@@ -1,5 +1,5 @@
 import { OBSWebSocket } from 'obs-websocket-js'
-import type { AutoConfigureResult, ObsSettings, ObsState, Settings } from '@shared/types'
+import type { AutoConfigureResult, Canvas, ObsSettings, ObsState, Settings } from '@shared/types'
 import { getSettings, onSettings, setSettings } from '../config'
 import { onOverlayState, overlayState } from '../overlay/server'
 
@@ -22,7 +22,8 @@ let state: ObsState = {
   websocketVersion: null,
   currentScene: null,
   scenes: [],
-  warning: null
+  warning: null,
+  canvas: null
 }
 
 let settings: ObsSettings | null = null
@@ -74,6 +75,13 @@ async function refresh(): Promise<void> {
     scenes: scenes.scenes.map((scene) => String(scene.sceneName)).reverse(),
     currentScene: program.currentProgramSceneName
   })
+}
+
+async function readCanvas(): Promise<Canvas> {
+  const video = await obs.call('GetVideoSettings')
+  const canvas = { width: Number(video.baseWidth), height: Number(video.baseHeight) }
+  update({ canvas })
+  return canvas
 }
 
 async function inspectTargets(): Promise<void> {
@@ -238,6 +246,7 @@ async function attemptConnect(): Promise<ObsState> {
       websocketVersion: identified.obsWebSocketVersion
     })
     await refresh()
+    await readCanvas().catch(() => undefined)
     await linkOverlay()
     checkTargets()
   } catch (cause) {
@@ -246,7 +255,8 @@ async function attemptConnect(): Promise<ObsState> {
       error: describe(cause),
       obsVersion: null,
       websocketVersion: null,
-      warning: null
+      warning: null,
+      canvas: null
     })
     scheduleRetry()
   }
@@ -263,7 +273,8 @@ obs.on('ConnectionClosed', () => {
     websocketVersion: null,
     scenes: [],
     currentScene: null,
-    warning: null
+    warning: null,
+    canvas: null
   })
   scheduleRetry()
 })
@@ -364,7 +375,8 @@ export async function disconnectObs(): Promise<ObsState> {
     websocketVersion: null,
     scenes: [],
     currentScene: null,
-    warning: null
+    warning: null,
+    canvas: null
   })
   return state
 }
@@ -386,18 +398,41 @@ export async function reloadOverlay(): Promise<boolean> {
   return reloadInput()
 }
 
-async function placeInput(sceneName: string, name: string): Promise<void> {
+async function placeInput(sceneName: string, name: string): Promise<number> {
   const { sceneItems } = await obs.call('GetSceneItemList', { sceneName })
   const item = sceneItems.find((entry) => String(entry.sourceName) === name)
   if (!item) {
-    await obs.call('CreateSceneItem', { sceneName, sourceName: name, sceneItemEnabled: true })
-    return
+    const created = await obs.call('CreateSceneItem', {
+      sceneName,
+      sourceName: name,
+      sceneItemEnabled: true
+    })
+    return created.sceneItemId
   }
-  if (item.sceneItemEnabled === true) return
-  await obs.call('SetSceneItemEnabled', {
+  const sceneItemId = Number(item.sceneItemId)
+  if (item.sceneItemEnabled !== true) {
+    await obs.call('SetSceneItemEnabled', { sceneName, sceneItemId, sceneItemEnabled: true })
+  }
+  return sceneItemId
+}
+
+async function coverCanvas(sceneName: string, sceneItemId: number): Promise<void> {
+  await obs.call('SetSceneItemTransform', {
     sceneName,
-    sceneItemId: Number(item.sceneItemId),
-    sceneItemEnabled: true
+    sceneItemId,
+    sceneItemTransform: {
+      positionX: 0,
+      positionY: 0,
+      rotation: 0,
+      scaleX: 1,
+      scaleY: 1,
+      cropLeft: 0,
+      cropRight: 0,
+      cropTop: 0,
+      cropBottom: 0,
+      alignment: 5,
+      boundsType: 'OBS_BOUNDS_NONE'
+    }
   })
 }
 
@@ -406,6 +441,7 @@ export async function autoConfigure(
   name: string,
   url: string
 ): Promise<AutoConfigureResult> {
+  const canvas = await readCanvas()
   const scenes = await listScenes()
   let createdScene = false
   if (!scenes.includes(sceneName)) {
@@ -414,31 +450,34 @@ export async function autoConfigure(
   }
   const inputSettings = {
     url,
-    width: 1920,
-    height: 1080,
+    width: canvas.width,
+    height: canvas.height,
     reroute_audio: false,
     ...ALWAYS_LIVE
   }
   let createdInput = false
   const inputs = await obs.call('GetInputList', {})
   const exists = inputs.inputs.some((input) => String(input.inputName) === name)
+  let sceneItemId: number
   if (exists) {
     await obs.call('SetInputSettings', { inputName: name, inputSettings, overlay: true })
-    await placeInput(sceneName, name)
+    sceneItemId = await placeInput(sceneName, name)
   } else {
-    await obs.call('CreateInput', {
+    const created = await obs.call('CreateInput', {
       sceneName,
       inputName: name,
       inputKind: 'browser_source',
       inputSettings,
       sceneItemEnabled: true
     })
+    sceneItemId = created.sceneItemId
     createdInput = true
   }
+  await coverCanvas(sceneName, sceneItemId)
   linkedUrl = url
   if (exists && overlayState().clients === 0) await reloadInput()
   watchOverlay()
   await refresh()
   checkTargets()
-  return { sceneName, inputName: name, url, createdScene, createdInput }
+  return { sceneName, inputName: name, url, canvas, createdScene, createdInput }
 }

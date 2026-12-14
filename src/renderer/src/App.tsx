@@ -27,7 +27,8 @@ const EMPTY_OBS: ObsState = {
   websocketVersion: null,
   currentScene: null,
   scenes: [],
-  warning: null
+  warning: null,
+  canvas: null
 }
 
 const EMPTY_AIR: AirState = {
@@ -414,7 +415,8 @@ export default function App(): React.JSX.Element | null {
       const done = await window.versiculos.obs.autoconfigure()
       const scene = done.createdScene ? 'escena creada' : 'escena existente'
       const input = done.createdInput ? 'Browser Source creada' : 'Browser Source actualizada'
-      return { ok: true, message: `${done.sceneName}: ${scene}, ${input}` }
+      const size = `${done.canvas.width}×${done.canvas.height}`
+      return { ok: true, message: `${done.sceneName}: ${scene}, ${input} a ${size}` }
     } catch (cause) {
       return { ok: false, message: cause instanceof Error ? cause.message : String(cause) }
     }
@@ -505,6 +507,7 @@ export default function App(): React.JSX.Element | null {
           onSave={save}
           onTest={test}
           onAutoconfigure={autoconfigure}
+          onAir={air.onAir}
           onBack={() => setShowConfig(false)}
         />
       ) : (

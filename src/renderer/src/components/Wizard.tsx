@@ -136,7 +136,8 @@ export default function Wizard(props: Props): React.JSX.Element {
             <li>
               <span className="mk">&#43;</span>
               <span>
-                Browser Source <strong>{settings.inputName}</strong> de 1920×1080, apuntando al
+                Browser Source <strong>{settings.inputName}</strong> del tamaño del lienzo de OBS
+                {obs.canvas ? ` (${obs.canvas.width}×${obs.canvas.height})` : ''}, apuntando al
                 overlay local.
               </span>
             </li>

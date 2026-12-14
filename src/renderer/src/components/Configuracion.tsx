@@ -9,6 +9,7 @@ interface Props {
   onSave: (patch: Partial<Settings>) => void
   onTest: (obs: ObsSettings) => Promise<void>
   onAutoconfigure: () => Promise<{ ok: boolean; message: string }>
+  onAir: boolean
   onBack: () => void
 }
 
@@ -147,14 +148,16 @@ export default function Configuracion(props: Props): React.JSX.Element {
         </div>
         <div className="row" style={{ marginTop: 'var(--sp-5)' }}>
           <span className="mono">
-            {overlay.url || 'El server del overlay no está escuchando'} · 1920×1080
+            {overlay.url || 'El server del overlay no está escuchando'}
+            {obs.canvas ? ` · lienzo de ${obs.canvas.width}×${obs.canvas.height}` : ''}
           </span>
         </div>
         <div className="row" style={{ marginTop: 'var(--sp-4)' }}>
           <button
             className="link"
             type="button"
-            disabled={!connected}
+            disabled={!connected || props.onAir}
+            title={props.onAir ? 'Primero sacá el versículo del aire con VOLVER' : undefined}
             onClick={() => {
               void props.onAutoconfigure().then(setAuto)
             }}

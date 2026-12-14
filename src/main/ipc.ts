@@ -90,6 +90,7 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
   ipcMain.handle('obs:disconnect', () => disconnectObs())
   ipcMain.handle('obs:scenes', () => listScenes())
   ipcMain.handle('obs:autoconfigure', async () => {
+    if (airState().onAir) throw new Error('Primero sacá el versículo del aire con VOLVER.')
     const settings = getSettings()
     const result = await autoConfigure(settings.sceneName, settings.inputName, overlayState().url)
     return result

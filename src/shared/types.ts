@@ -80,6 +80,12 @@ export interface ObsState {
   currentScene: string | null
   scenes: string[]
   warning: string | null
+  canvas: Canvas | null
+}
+
+export interface Canvas {
+  width: number
+  height: number
 }
 
 export interface OverlayState {
@@ -118,6 +124,7 @@ export interface AutoConfigureResult {
   sceneName: string
   inputName: string
   url: string
+  canvas: Canvas
   createdScene: boolean
   createdInput: boolean
 }
