@@ -12,3 +12,8 @@ export function hourOf(timestamp: number): string {
     hour12: false
   })
 }
+
+export function messageOf(cause: unknown): string {
+  const text = cause instanceof Error ? cause.message : String(cause)
+  return text.replace(/^Error invoking remote method '[^']*': (?:Error: )?/, '')
+}

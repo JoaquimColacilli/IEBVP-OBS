@@ -1,0 +1,44 @@
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .icono,
+  .paso,
+  .chip,
+  .al-aire,
+  .volver,
+  .barra-boton,
+  .cola-resumen,
+  .libros-num,
+  .libros-libro,
+  .fila {
+    transition:
+      background-color var(--rapido) var(--curva),
+      border-color var(--rapido) var(--curva),
+      color var(--rapido) var(--curva);
+  }
+
+  .faro {
+    animation: faro 1.4s var(--curva) infinite;
+  }
+
+  .interruptor input::before {
+    transition: left var(--rapido) var(--curva);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monitor-pantalla .ov-inner,
+  .monitor-pantalla .ov-meta,
+  .monitor-pantalla .ov-credit {
+    transition: none;
+  }
+}
+
+@keyframes faro {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}

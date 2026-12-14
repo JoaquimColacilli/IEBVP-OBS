@@ -1,5 +1,12 @@
+@layer overlay, base, interfaz, estados;
+
 @import '../../../../resources/fonts/fonts.css';
-@import '../../../../resources/overlay/tokens.css';
-@import '../../../../resources/overlay/ov.css';
-@import './tokens.css';
-@import './app.css';
+@import '../../../../resources/overlay/tokens.css' layer(overlay);
+@import '../../../../resources/overlay/ov.css' layer(overlay);
+@import './tokens.css' layer(base);
+@import './base.css' layer(base);
+@import './consola.css' layer(interfaz);
+@import './cola.css' layer(interfaz);
+@import './dialogos.css' layer(interfaz);
+@import './doc.css' layer(interfaz);
+@import './estados.css' layer(estados);

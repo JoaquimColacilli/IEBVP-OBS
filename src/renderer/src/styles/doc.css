@@ -1,0 +1,348 @@
+.doc {
+  container: doc / inline-size;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-5);
+  padding: var(--e-5) max(var(--e-5), (100% - 46rem) / 2) var(--e-8);
+  scrollbar-gutter: stable;
+}
+
+.doc-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-4);
+}
+
+.doc-cabecera h1 {
+  font-family: var(--font-serif);
+  font-size: var(--t-7);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.doc-cabecera .insignia {
+  margin-inline-start: auto;
+  border-color: var(--linea-fuerte);
+  background: var(--hundido);
+  color: var(--tinta-2);
+}
+
+.doc-pie {
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+}
+
+.tarjeta {
+  display: grid;
+  gap: var(--e-4);
+  padding: var(--e-5);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-3);
+  background: var(--superficie);
+}
+
+.tarjeta h2,
+.guia h2 {
+  font-size: var(--t-4);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tarjeta-ayuda {
+  max-width: 68ch;
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+  line-height: 1.5;
+}
+
+.tarjeta-ayuda strong {
+  color: var(--tinta);
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--e-4);
+}
+
+.campo {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.campo label {
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+  font-weight: 500;
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  min-height: 38px;
+  background: var(--papel);
+}
+
+.campo select:not(:disabled):hover {
+  background: var(--hundido);
+}
+
+.campo-error {
+  color: var(--ambar);
+  font-size: var(--t-2);
+  font-weight: 500;
+}
+
+.fila-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3) var(--e-4);
+}
+
+.fila-acciones .tarjeta-ayuda {
+  flex: 1 1 14rem;
+}
+
+.fila-acciones .campo {
+  flex: 1 1 12rem;
+}
+
+.pastilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-3);
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+}
+
+.pastilla:empty {
+  display: none;
+}
+
+.pastilla::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ambar);
+}
+
+.pastilla[data-estado='ok'] {
+  color: var(--salvia);
+}
+
+.pastilla[data-estado='ok']::before {
+  background: var(--salvia);
+}
+
+.pastilla[data-estado='conectando']::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ambar);
+}
+
+.pastilla:not([data-estado='ok']):not([data-estado='conectando']) {
+  color: var(--ambar);
+}
+
+.dato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e-2);
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+}
+
+.dato code {
+  padding: 2px 6px;
+  border-radius: var(--r-1);
+  background: var(--hundido);
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+
+.opciones {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.opciones legend {
+  margin-bottom: var(--e-3);
+}
+
+.opcion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e-4);
+  padding: var(--e-4);
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--r-2);
+  background: var(--papel);
+  cursor: pointer;
+}
+
+.opcion:has(:checked) {
+  border-color: var(--arcilla);
+  background: var(--arcilla-suave);
+}
+
+.opcion input {
+  margin: 3px 0 0;
+}
+
+.opcion-titulo {
+  display: block;
+  font-weight: 600;
+}
+
+.opcion-detalle {
+  display: block;
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+}
+
+.opcion-campo {
+  max-width: 22rem;
+  padding-inline-start: calc(var(--e-4) + 13px + var(--e-4));
+}
+
+.versiones {
+  display: grid;
+}
+
+.versiones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3) var(--e-4);
+  padding: var(--e-3) 0;
+  border-top: 1px solid var(--linea);
+}
+
+.versiones-fila:first-child {
+  border-top: 0;
+}
+
+.versiones-datos {
+  display: grid;
+  min-width: 0;
+}
+
+.versiones-nombre {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.versiones-detalle {
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+}
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--e-3);
+  border: 1px solid var(--salvia-linea);
+  border-radius: var(--r-pill);
+  background: var(--salvia-suave);
+  color: var(--salvia);
+  font-size: var(--t-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.pasos-guia {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.guia {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--e-4);
+  padding: var(--e-5);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-3);
+  background: var(--superficie);
+}
+
+.guia[data-estado='actual'] {
+  border-color: var(--arcilla-linea);
+  box-shadow: var(--sombra-2);
+}
+
+.guia[data-estado='pendiente'] {
+  background: transparent;
+}
+
+.guia-num {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: 50%;
+  background: var(--papel);
+  color: var(--tinta-2);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.guia[data-estado='actual'] .guia-num {
+  border-color: var(--arcilla-hondo);
+  background: var(--arcilla);
+  color: var(--sobre-color);
+}
+
+.guia[data-estado='hecho'] .guia-num {
+  border-color: var(--salvia);
+  background: var(--salvia-suave);
+  color: var(--salvia);
+}
+
+.guia-cuerpo {
+  display: grid;
+  gap: var(--e-4);
+  min-width: 0;
+}
+
+.guia-lista {
+  display: grid;
+  gap: var(--e-2);
+  padding-inline-start: 1.25rem;
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+  list-style: decimal;
+}
+
+.guia-lista.is-plus {
+  list-style: disc;
+}
+
+.guia-lista strong {
+  color: var(--tinta);
+}
+
+@container doc (max-width: 30rem) {
+  .tarjeta,
+  .guia {
+    padding: var(--e-4);
+  }
+  .guia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .opcion-campo {
+    padding-inline-start: 0;
+  }
+}

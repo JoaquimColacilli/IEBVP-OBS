@@ -21,3 +21,8 @@ export function neighbourVerse(passage: Passage, total: number, delta: -1 | 1): 
   if (to < 1) return null
   return referenceOf(passage, Math.max(1, to - span + 1), to)
 }
+
+export function shortReference(reference: string): string {
+  const cut = reference.lastIndexOf(' ')
+  return cut < 0 ? reference : reference.slice(cut + 1)
+}

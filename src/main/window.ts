@@ -2,7 +2,7 @@ import type { BrowserWindow } from 'electron'
 
 export const NORMAL_MIN = { width: 360, height: 240 }
 export const COMPACT_MIN = { width: 320, height: 190 }
-export const COMPACT_SIZE = { width: 420, height: 244 }
+export const COMPACT_SIZE = { width: 420, height: 264 }
 
 const previous = new WeakMap<BrowserWindow, Electron.Rectangle>()
 

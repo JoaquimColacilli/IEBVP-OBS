@@ -1,123 +1,172 @@
-import { useState } from 'react'
-import type { ObsSettings, ObsState, OverlayState, Settings, VersionInfo } from '@shared/types'
+import { useId, useState } from 'react'
+import type {
+  ObsSettings,
+  ObsState,
+  OverlayState,
+  Settings,
+  UpdateState,
+  VersionInfo
+} from '@shared/types'
+import Icono from './Icono'
 
 interface Props {
   settings: Settings
   versions: VersionInfo[]
   obs: ObsState
   overlay: OverlayState
+  onAir: boolean
+  update: UpdateState
+  appVersion: string
   onSave: (patch: Partial<Settings>) => void
   onTest: (obs: ObsSettings) => Promise<void>
   onAutoconfigure: () => Promise<{ ok: boolean; message: string }>
-  onAir: boolean
   onBack: () => void
+}
+
+function validPort(value: string): number | null {
+  const parsed = Number(value)
+  return Number.isInteger(parsed) && parsed >= 1024 && parsed <= 65535 ? parsed : null
 }
 
 export default function Configuracion(props: Props): React.JSX.Element {
   const { settings, versions, obs, overlay } = props
-  const [form, setForm] = useState(settings.obs)
+  const base = useId()
+  const id = (name: string): string => `${base}-${name}`
+  const [form, setForm] = useState({ ...settings.obs, port: String(settings.obs.port) })
   const [port, setPort] = useState(String(settings.overlayPort))
+  const [portError, setPortError] = useState(false)
+  const [obsPortError, setObsPortError] = useState(false)
   const [tested, setTested] = useState(false)
   const [auto, setAuto] = useState<{ ok: boolean; message: string } | null>(null)
+  const [working, setWorking] = useState(false)
 
   const connected = obs.status === 'conectado'
   const scenes = obs.scenes.includes(settings.sceneName)
     ? obs.scenes
     : [settings.sceneName, ...obs.scenes]
   const returnScenes = obs.scenes.length
-    ? obs.scenes
+    ? obs.scenes.filter((name) => name !== settings.sceneName)
     : settings.returnScene
       ? [settings.returnScene]
       : []
 
-  const savePort = (): void => {
-    const parsed = Number(port)
-    if (Number.isInteger(parsed) && parsed >= 1024 && parsed <= 65535)
-      props.onSave({ overlayPort: parsed })
-    else setPort(String(settings.overlayPort))
+  const obsForm = (): ObsSettings | null => {
+    const parsed = Number(form.port)
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+      setObsPortError(true)
+      return null
+    }
+    setObsPortError(false)
+    return { host: form.host.trim() || 'localhost', port: parsed, password: form.password }
+  }
+
+  const saveObs = (): void => {
+    const next = obsForm()
+    if (next) props.onSave({ obs: next })
+  }
+
+  const saveOverlayPort = (): void => {
+    const parsed = validPort(port)
+    if (parsed === null) {
+      setPortError(true)
+      return
+    }
+    setPortError(false)
+    if (parsed !== settings.overlayPort) props.onSave({ overlayPort: parsed })
   }
 
   return (
-    <div className="doc">
-      <div className="doc-h">
+    <main className="doc">
+      <header className="doc-cabecera">
         <button className="btn" type="button" onClick={props.onBack}>
-          &#8592; Principal
+          <Icono name="atras" /> Consola
         </button>
         <h1>Configuración</h1>
-      </div>
+      </header>
 
-      <section className="card">
-        <h2>Conexión a OBS</h2>
-        <p className="desc">
-          obs-websocket 5.x. En OBS: menú{' '}
-          <strong>Herramientas → Configuración del servidor WebSocket</strong>, que no está en
-          Ajustes. Ahí se tilda <strong>Habilitar servidor WebSocket</strong> y se copia la
-          contraseña con <strong>Mostrar información de conexión</strong>: la genera OBS solo.
+      <section className="tarjeta" aria-labelledby={id('obs')}>
+        <h2 id={id('obs')}>Conexión a OBS</h2>
+        <p className="tarjeta-ayuda">
+          En OBS, abrí <strong>Herramientas → Configuración del servidor WebSocket</strong> (no está
+          en Ajustes). Tildá <strong>Habilitar servidor WebSocket</strong> y copiá la contraseña con{' '}
+          <strong>Mostrar información de conexión</strong>.
         </p>
-        <div className="grid g3">
-          <label className="f">
-            Host
+        <div className="campos">
+          <div className="campo">
+            <label htmlFor={id('host')}>Equipo</label>
             <input
+              id={id('host')}
               type="text"
+              spellCheck={false}
               value={form.host}
               onChange={(event) => setForm({ ...form, host: event.target.value })}
-              onBlur={() => props.onSave({ obs: form })}
+              onBlur={saveObs}
             />
-          </label>
-          <label className="f">
-            Puerto
+          </div>
+          <div className="campo">
+            <label htmlFor={id('port')}>Puerto</label>
             <input
+              id={id('port')}
               type="text"
-              value={String(form.port)}
-              onChange={(event) => setForm({ ...form, port: Number(event.target.value) || 0 })}
-              onBlur={() => props.onSave({ obs: form })}
+              inputMode="numeric"
+              value={form.port}
+              aria-invalid={obsPortError || undefined}
+              aria-describedby={obsPortError ? id('port-error') : undefined}
+              onChange={(event) => setForm({ ...form, port: event.target.value })}
+              onBlur={saveObs}
             />
-          </label>
-          <label className="f">
-            Contraseña
+          </div>
+          <div className="campo">
+            <label htmlFor={id('password')}>Contraseña</label>
             <input
+              id={id('password')}
               type="password"
               value={form.password}
               onChange={(event) => setForm({ ...form, password: event.target.value })}
-              onBlur={() => props.onSave({ obs: form })}
+              onBlur={saveObs}
             />
-          </label>
+          </div>
         </div>
-        <div className="row" style={{ marginTop: 'var(--sp-5)' }}>
+        {obsPortError && (
+          <p className="campo-error" id={id('port-error')} role="alert">
+            El puerto de OBS tiene que ser un número entre 1 y 65535.
+          </p>
+        )}
+        <div className="fila-acciones">
           <button
             className="btn"
             type="button"
             onClick={() => {
+              const next = obsForm()
+              if (!next) return
               setTested(true)
-              void props.onTest(form)
+              void props.onTest(next)
             }}
           >
             Probar conexión
           </button>
-          {tested && connected && (
-            <span className="pill">
-              <span className="dot"></span>Conectado · OBS {obs.obsVersion} · obs-websocket{' '}
-              {obs.websocketVersion}
-            </span>
-          )}
-          {tested && !connected && (
-            <span className={obs.status === 'conectando' ? 'pill is-wait' : 'pill is-off'}>
-              <span className="dot"></span>
-              {obs.status === 'conectando' ? 'Conectando…' : (obs.error ?? 'Sin conexión')}
-            </span>
-          )}
+          <p className="pastilla" role="status" data-estado={connected ? 'ok' : obs.status}>
+            {tested || connected
+              ? connected
+                ? `Conectado · OBS ${obs.obsVersion} · obs-websocket ${obs.websocketVersion}`
+                : obs.status === 'conectando'
+                  ? 'Conectando…'
+                  : (obs.error ?? 'Sin conexión')
+              : ''}
+          </p>
         </div>
       </section>
 
-      <section className="card">
-        <h2>Escena del versículo</h2>
-        <p className="desc">
-          La escena que la app activa al emitir. Contiene la Browser Source del overlay.
+      <section className="tarjeta" aria-labelledby={id('escena')}>
+        <h2 id={id('escena')}>Escena del versículo</h2>
+        <p className="tarjeta-ayuda">
+          La escena que la app pone al aire. Tiene adentro la Browser Source del overlay.
         </p>
-        <div className="grid g3">
-          <label className="f">
-            Escena
+        <div className="campos">
+          <div className="campo">
+            <label htmlFor={id('scene')}>Escena</label>
             <select
+              id={id('scene')}
               value={settings.sceneName}
               onChange={(event) => props.onSave({ sceneName: event.target.value })}
             >
@@ -127,128 +176,167 @@ export default function Configuracion(props: Props): React.JSX.Element {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="f">
-            Puerto del overlay
+          </div>
+          <div className="campo">
+            <label htmlFor={id('input')}>Browser Source</label>
             <input
+              id={id('input')}
               type="text"
-              value={port}
-              onChange={(event) => setPort(event.target.value)}
-              onBlur={savePort}
-            />
-          </label>
-          <label className="f">
-            Browser Source
-            <input
-              type="text"
+              spellCheck={false}
               value={settings.inputName}
               onChange={(event) => props.onSave({ inputName: event.target.value })}
             />
-          </label>
+          </div>
+          <div className="campo">
+            <label htmlFor={id('overlay-port')}>Puerto del overlay</label>
+            <input
+              id={id('overlay-port')}
+              type="text"
+              inputMode="numeric"
+              value={port}
+              aria-invalid={portError || undefined}
+              aria-describedby={portError ? id('overlay-port-error') : undefined}
+              onChange={(event) => setPort(event.target.value)}
+              onBlur={saveOverlayPort}
+            />
+          </div>
         </div>
-        <div className="row" style={{ marginTop: 'var(--sp-5)' }}>
-          <span className="mono">
-            {overlay.url || 'El server del overlay no está escuchando'}
-            {obs.canvas ? ` · lienzo de ${obs.canvas.width}×${obs.canvas.height}` : ''}
-          </span>
-        </div>
-        <div className="row" style={{ marginTop: 'var(--sp-4)' }}>
+        {portError && (
+          <p className="campo-error" id={id('overlay-port-error')} role="alert">
+            El puerto del overlay tiene que ser un número entre 1024 y 65535. Mientras tanto sigue
+            en el {settings.overlayPort}.
+          </p>
+        )}
+        <p className="dato">
+          <code>{overlay.url || 'El servidor del overlay no está escuchando'}</code>
+          {obs.canvas && <span> · lienzo de OBS {`${obs.canvas.width}×${obs.canvas.height}`}</span>}
+        </p>
+        <div className="fila-acciones">
           <button
-            className="link"
+            className="btn"
             type="button"
-            disabled={!connected || props.onAir}
-            title={props.onAir ? 'Primero sacá el versículo del aire con VOLVER' : undefined}
+            disabled={!connected || props.onAir || working}
+            aria-describedby={props.onAir ? id('aire') : undefined}
             onClick={() => {
-              void props.onAutoconfigure().then(setAuto)
+              setWorking(true)
+              void props.onAutoconfigure().then((done) => {
+                setAuto(done)
+                setWorking(false)
+              })
             }}
           >
-            Volver a crear la escena automáticamente
+            Recrear la escena del versículo
           </button>
-          {auto && (
-            <span className={auto.ok ? 'pill' : 'pill is-off'}>
-              <span className="dot"></span>
-              {auto.message}
-            </span>
+          {props.onAir && (
+            <p className="tarjeta-ayuda" id={id('aire')}>
+              Primero sacá el versículo del aire con VOLVER.
+            </p>
           )}
+          <p className="pastilla" role="status" data-estado={auto?.ok ? 'ok' : 'off'}>
+            {auto?.message ?? ''}
+          </p>
         </div>
       </section>
 
-      <section className="card">
-        <h2>Comportamiento de VOLVER</h2>
-        <p className="desc">
-          Qué hace OBS cuando el operador presiona VOLVER o Esc. La escena anterior se captura en el
-          momento de emitir, así que conviene sacar el versículo al aire desde la escena del culto.
-        </p>
-        <div className="grid">
-          <div
-            className={settings.returnMode === 'anterior' ? 'opt is-on' : 'opt'}
-            onClick={() => props.onSave({ returnMode: 'anterior' })}
-          >
-            <span className="radio"></span>
-            <div>
-              <div className="tt">Volver a la escena anterior</div>
-              <div className="dd">Restaura la escena que estaba activa antes de emitir.</div>
-            </div>
+      <section className="tarjeta" aria-labelledby={id('volver')}>
+        <h2 id={id('volver')}>Al presionar VOLVER</h2>
+        <fieldset className="opciones">
+          <legend className="tarjeta-ayuda">
+            Qué escena pone OBS cuando presionás VOLVER o Esc. La escena anterior se guarda en el
+            momento de emitir: sacá el versículo al aire desde la escena del culto.
+          </legend>
+          <label className="opcion">
+            <input
+              type="radio"
+              name="volver"
+              value="anterior"
+              checked={settings.returnMode === 'anterior'}
+              onChange={() => props.onSave({ returnMode: 'anterior' })}
+            />
+            <span>
+              <span className="opcion-titulo">Volver a la escena anterior</span>
+              <span className="opcion-detalle">
+                La que estaba al aire antes de emitir el versículo.
+              </span>
+            </span>
+          </label>
+          <label className="opcion">
+            <input
+              type="radio"
+              name="volver"
+              value="fija"
+              checked={settings.returnMode === 'fija'}
+              onChange={() => props.onSave({ returnMode: 'fija' })}
+            />
+            <span>
+              <span className="opcion-titulo">Ir siempre a una escena fija</span>
+              <span className="opcion-detalle">
+                Útil si el culto vuelve siempre a la misma cámara.
+              </span>
+            </span>
+          </label>
+          <div className="campo opcion-campo">
+            <label htmlFor={id('return-scene')}>Escena fija</label>
+            <select
+              id={id('return-scene')}
+              value={settings.returnScene}
+              disabled={settings.returnMode !== 'fija'}
+              onChange={(event) => props.onSave({ returnScene: event.target.value })}
+            >
+              <option value="">Elegí una escena</option>
+              {returnScenes.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
           </div>
-          <div
-            className={settings.returnMode === 'fija' ? 'opt is-on' : 'opt'}
-            onClick={() => props.onSave({ returnMode: 'fija' })}
-          >
-            <span className="radio"></span>
-            <div>
-              <div className="tt">Ir siempre a una escena fija</div>
-              <div className="dd">Útil si el culto siempre vuelve a la misma cámara.</div>
-              <div className="row" style={{ marginTop: 'var(--sp-4)' }}>
-                <select
-                  value={settings.returnScene}
-                  onChange={(event) => props.onSave({ returnScene: event.target.value })}
-                  style={{
-                    height: '34px',
-                    padding: '0 var(--sp-4)',
-                    border: '1px solid var(--c-line-strong)',
-                    borderRadius: 'var(--r-sm)',
-                    background: 'var(--c-surface)',
-                    fontSize: 'var(--fs-2)'
-                  }}
+        </fieldset>
+      </section>
+
+      <section className="tarjeta" aria-labelledby={id('versiones')}>
+        <h2 id={id('versiones')}>Versiones de la Biblia</h2>
+        <p className="tarjeta-ayuda">Vienen con la app y no necesitan internet.</p>
+        <ul className="versiones">
+          {versions.map((version) => (
+            <li className="versiones-fila" key={version.id}>
+              <span className="versiones-datos">
+                <span className="versiones-nombre">{version.id}</span>
+                <span className="versiones-detalle">
+                  {version.name} · {version.books} libros · {version.publisher}
+                </span>
+              </span>
+              {settings.version === version.id ? (
+                <span className="insignia">Predeterminada</span>
+              ) : (
+                <button
+                  className="btn is-small"
+                  type="button"
+                  onClick={() => props.onSave({ version: version.id })}
                 >
-                  <option value="">Elegí una escena</option>
-                  {returnScenes.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
+                  Usar por defecto
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="card">
-        <h2>Versiones de la Biblia instaladas</h2>
-        <p className="desc">Incluidas en la app. No requieren internet.</p>
-        {versions.map((version) => (
-          <div className="trow" key={version.id}>
-            <div style={{ flex: 1 }}>
-              <div className="nm">{version.id}</div>
-              <div className="ds">
-                {version.name} · {version.books} libros · {version.publisher}
-              </div>
-            </div>
-            {settings.version === version.id ? (
-              <span className="badge">Predeterminada</span>
-            ) : (
-              <button
-                className="link"
-                type="button"
-                onClick={() => props.onSave({ version: version.id })}
-              >
-                Usar por defecto
-              </button>
-            )}
-          </div>
-        ))}
-      </section>
-    </div>
+      <p className="doc-pie">
+        Versículos IEBVP{props.appVersion && ` v${props.appVersion}`}
+        {props.update.status === 'descargando' &&
+          ` · bajando v${props.update.version} (${props.update.percent}%)`}
+        {props.update.status === 'listo' && ` · v${props.update.version} lista para instalar`} ·
+        hecho por{' '}
+        <a
+          className="firma"
+          href="https://github.com/JoaquimColacilli"
+          target="_blank"
+          rel="noreferrer"
+        >
+          JoaquimColacilli
+        </a>
+      </p>
+    </main>
   )
 }

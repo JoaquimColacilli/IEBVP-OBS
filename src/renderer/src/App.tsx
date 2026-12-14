@@ -12,14 +12,13 @@ import type {
   VersionInfo
 } from '@shared/types'
 import { sameReference } from '@shared/passage'
-import Compacto from './components/Compacto'
+import type { HistoryEntry, ImportReport } from './components/Cola'
 import Configuracion from './components/Configuracion'
-import Principal from './components/Principal'
-import Sidebar, { type HistoryEntry, type ImportReport } from './components/Sidebar'
+import Consola from './components/Consola'
 import Titlebar from './components/Titlebar'
 import Wizard from './components/Wizard'
 import { partReferences, planFor, prepared } from './lib/fit'
-import { hourOf } from './lib/format'
+import { hourOf, messageOf } from './lib/format'
 import { chapterVerses, neighbourVerse } from './lib/passage'
 
 const EMPTY_OBS: ObsState = {
@@ -40,6 +39,7 @@ const EMPTY_AIR: AirState = {
   previousScene: null,
   notice: null
 }
+
 const EMPTY_OVERLAY: OverlayState = {
   running: false,
   port: 0,
@@ -48,6 +48,7 @@ const EMPTY_OVERLAY: OverlayState = {
   outdated: 0,
   error: null
 }
+
 const EMPTY_UPDATE: UpdateState = {
   status: 'inactivo',
   version: null,
@@ -55,6 +56,8 @@ const EMPTY_UPDATE: UpdateState = {
   error: null,
   supported: false
 }
+
+const FIELDS = 'input, select, textarea, button, a[href], summary, [tabindex], [contenteditable]'
 
 export default function App(): React.JSX.Element | null {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -64,7 +67,7 @@ export default function App(): React.JSX.Element | null {
   const [air, setAir] = useState<AirState>(EMPTY_AIR)
   const [overlay, setOverlay] = useState<OverlayState>(EMPTY_OVERLAY)
   const [update, setUpdate] = useState<UpdateState>(EMPTY_UPDATE)
-  const [version, setVersion] = useState('')
+  const [appVersion, setAppVersion] = useState('')
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<SearchResult | null>(null)
   const [queue, setQueue] = useState<Passage[]>([])
@@ -73,6 +76,7 @@ export default function App(): React.JSX.Element | null {
   const [showConfig, setShowConfig] = useState(false)
   const [compact, setCompact] = useState(false)
   const [elapsed, setElapsed] = useState(0)
+  const [failure, setFailure] = useState<string | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const queueRef = useRef<Passage[]>([])
@@ -116,7 +120,7 @@ export default function App(): React.JSX.Element | null {
       setAir(nextAir)
       setOverlay(nextOverlay)
       setUpdate(nextUpdate)
-      setVersion(info.version)
+      setAppVersion(info.version)
     })
     const off = [
       api.onObsState(setObs),
@@ -128,12 +132,15 @@ export default function App(): React.JSX.Element | null {
     return () => off.forEach((unsubscribe) => unsubscribe())
   }, [])
 
-  const preview = result?.ok ? result.passage : null
-  const shown = air.onAir ? air.passage : preview
+  const staged = result?.ok ? result.passage : null
+  const live = air.onAir ? air.passage : null
+  const shown = staged ?? live
+  const plan = staged ? planFor(staged) : null
+  const blocked = staged && plan && !plan.fits ? partReferences(staged, plan.parts) : null
 
   useEffect(() => {
-    if (preview && planFor(preview).fits) void window.versiculos.air.preview(preview)
-  }, [preview])
+    if (staged && planFor(staged).fits) void window.versiculos.air.preview(staged)
+  }, [staged])
 
   useEffect(() => {
     shownRef.current = shown
@@ -149,8 +156,13 @@ export default function App(): React.JSX.Element | null {
   useEffect(() => {
     const since = air.since
     if (!air.onAir || since === null) return
-    const timer = setInterval(() => setElapsed(Date.now() - since), 1000)
-    return () => clearInterval(timer)
+    const tick = (): void => setElapsed(Date.now() - since)
+    const first = setTimeout(tick, 0)
+    const timer = setInterval(tick, 1000)
+    return () => {
+      clearTimeout(first)
+      clearInterval(timer)
+    }
   }, [air.onAir, air.since])
 
   useEffect(() => {
@@ -168,53 +180,59 @@ export default function App(): React.JSX.Element | null {
     void window.versiculos.settings.set(patch).then(setSettings)
   }, [])
 
-  const focusSearch = useCallback(() => {
+  const focusSearch = useCallback((select = true) => {
     setShowConfig(false)
     requestAnimationFrame(() => {
       const node = inputRef.current
       if (!node) return
       node.focus()
-      node.select()
+      if (select) node.select()
     })
   }, [])
 
-  const enqueue = useCallback((passage: Passage): number => {
+  const enqueue = useCallback((passage: Passage, replacing = -1): number => {
     const current = queueRef.current
-    const index = current.findIndex(
-      (item) => item.reference === passage.reference && item.version === passage.version
-    )
+    const index = current.findIndex((item) => sameReference(item, passage))
     if (index >= 0) return index
+    if (replacing >= 0 && current[replacing]?.reference === passage.reference) {
+      const next = [...current]
+      next[replacing] = passage
+      setQueue(next)
+      return replacing
+    }
     setQueue([...current, passage])
     return current.length
   }, [])
 
   const emit = useCallback(async (passage: Passage) => {
-    const started = performance.now()
     const next = await window.versiculos.air.show(passage)
-    if (import.meta.env.DEV) {
-      console.log(`[tiempo] click al aire ${(performance.now() - started).toFixed(2)} ms`)
-    }
     setElapsed(0)
     setAir(next)
-    setHistory((current) => [
-      {
-        reference: passage.reference,
-        version: passage.version,
-        time: hourOf(next.since ?? Date.now())
-      },
-      ...current
-    ])
+    setFailure(null)
+    setHistory((current) => {
+      const [latest] = current
+      if (latest && latest.reference === passage.reference && latest.version === passage.version)
+        return current
+      return [
+        {
+          reference: passage.reference,
+          version: passage.version,
+          time: hourOf(next.since ?? Date.now())
+        },
+        ...current
+      ]
+    })
   }, [])
 
   const emitLive = useCallback(
     async (passage: Passage) => {
       if (!canEmitRef.current || !planFor(passage).fits) return
-      const live = livePassageRef.current
-      if (live && live.reference === passage.reference && live.version === passage.version) return
+      if (sameReference(livePassageRef.current, passage)) return
       if (overlayRef.current.clients === 0) return
       try {
         await emit(passage)
-      } catch {
+      } catch (cause) {
+        setFailure(messageOf(cause))
         setAir(await window.versiculos.air.state())
       }
     },
@@ -222,29 +240,41 @@ export default function App(): React.JSX.Element | null {
   )
 
   const runSearch = useCallback(
-    async (text: string, id: string) => {
+    async (text: string, id: string, options: { emit?: boolean; replacing?: number } = {}) => {
       const trimmed = text.trim()
       if (!trimmed) {
         setResult(null)
         return
       }
       const found = await window.versiculos.bible.search(trimmed, id)
+      setFailure(null)
       if (!found.ok) {
         setResult(found)
         return
       }
       const passage = prepared(found.passage)
       setResult({ ok: true, passage })
-      setSelected(enqueue(passage))
-      await emitLive(passage)
+      setSelected(enqueue(passage, options.replacing ?? -1))
+      if (options.emit !== false) await emitLive(passage)
     },
     [emitLive, enqueue]
   )
 
   const submit = useCallback(() => {
     if (!settings) return
-    void runSearch(query, settings.version)
+    void runSearch(query, settings.version).then(() => {
+      const node = inputRef.current
+      if (node && document.activeElement === node) node.select()
+    })
   }, [query, runSearch, settings])
+
+  const changeVersion = useCallback(
+    (next: string) => {
+      save({ version: next })
+      void runSearch(query, next, { emit: false, replacing: selected })
+    },
+    [query, runSearch, save, selected]
+  )
 
   const pick = useCallback((index: number): Passage | null => {
     const stored = queueRef.current[index]
@@ -253,6 +283,7 @@ export default function App(): React.JSX.Element | null {
     setSelected(index)
     setQuery(passage.reference)
     setResult({ ok: true, passage })
+    setFailure(null)
     return passage
   }, [])
 
@@ -265,22 +296,30 @@ export default function App(): React.JSX.Element | null {
   )
 
   const goLive = useCallback(async () => {
-    if (!result?.ok || obs.status !== 'conectado' || overlay.clients === 0) return
-    if (!planFor(result.passage).fits) return
-    const live = livePassageRef.current
-    const passage = result.passage
-    if (live && live.reference === passage.reference && live.version === passage.version) return
-    await emit(passage)
-    inputRef.current?.focus()
-    inputRef.current?.select()
-  }, [emit, obs.status, overlay.clients, result])
+    if (!staged || obs.status !== 'conectado' || overlay.clients === 0) return
+    if (!planFor(staged).fits) return
+    if (!sameReference(livePassageRef.current, staged)) {
+      try {
+        await emit(staged)
+      } catch (cause) {
+        setFailure(messageOf(cause))
+        setAir(await window.versiculos.air.state())
+      }
+    }
+    focusSearch()
+  }, [emit, focusSearch, obs.status, overlay.clients, staged])
 
   const goBack = useCallback(async () => {
     const next = await window.versiculos.air.back()
     setElapsed(0)
     setAir(next)
-    inputRef.current?.focus()
-  }, [])
+    focusSearch(false)
+  }, [focusSearch])
+
+  const hideText = useCallback(async () => {
+    setAir(await window.versiculos.air.blank())
+    focusSearch(false)
+  }, [focusSearch])
 
   const step = useCallback(
     async (delta: number) => {
@@ -319,6 +358,7 @@ export default function App(): React.JSX.Element | null {
 
   const reorder = useCallback((from: number, to: number) => {
     const current = [...queueRef.current]
+    if (to < 0 || to >= current.length || from === to) return
     const [moved] = current.splice(from, 1)
     current.splice(to, 0, moved)
     setQueue(current)
@@ -331,25 +371,25 @@ export default function App(): React.JSX.Element | null {
     })
   }, [])
 
-  const clear = useCallback(async () => {
+  const clear = useCallback(() => {
     setQuery('')
     setResult(null)
     setSelected(-1)
-    if (air.onAir) setAir(await window.versiculos.air.blank())
-    inputRef.current?.focus()
-  }, [air.onAir])
+    setFailure(null)
+    focusSearch()
+  }, [focusSearch])
 
   const split = useCallback(async () => {
     if (!result?.ok) return
     const whole = result.passage
-    const plan = planFor(whole)
-    if (plan.fits || plan.parts.length < 2) return
+    const wholePlan = planFor(whole)
+    if (wholePlan.fits || wholePlan.parts.length < 2) return
     const found = await window.versiculos.bible.searchMany(
-      partReferences(whole, plan.parts),
+      partReferences(whole, wholePlan.parts),
       whole.version
     )
     const pieces = found.flatMap((item) => (item.ok ? [prepared(item.passage)] : []))
-    if (pieces.length !== plan.parts.length) return
+    if (pieces.length !== wholePlan.parts.length) return
     const current = queueRef.current
     const at = current.findIndex((item) => sameReference(item, whole))
     const kept = current.filter(
@@ -361,8 +401,8 @@ export default function App(): React.JSX.Element | null {
     setSelected(before)
     setQuery(pieces[0].reference)
     setResult({ ok: true, passage: pieces[0] })
-    inputRef.current?.focus()
-  }, [result])
+    focusSearch()
+  }, [focusSearch, result])
 
   const clearQueue = useCallback(() => {
     setQueue([])
@@ -382,10 +422,7 @@ export default function App(): React.JSX.Element | null {
           return
         }
         const passage = found.passage
-        const exists = next.some(
-          (item) => item.reference === passage.reference && item.version === passage.version
-        )
-        if (exists) {
+        if (next.some((item) => sameReference(item, passage))) {
           repeated++
           return
         }
@@ -398,43 +435,54 @@ export default function App(): React.JSX.Element | null {
     [bibleVersion]
   )
 
+  const reloadOverlay = useCallback(async () => {
+    await window.versiculos.obs.reloadOverlay()
+  }, [])
+
+  const onConsole = Boolean(settings?.wizardDone) && !showConfig
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if ((event.ctrlKey || event.metaKey) && (event.key === 'f' || event.key === 'F')) {
+      if (event.defaultPrevented) return
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
         event.preventDefault()
         focusSearch()
         return
       }
-      const tag = (event.target as HTMLElement | null)?.tagName
-      if (tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (!onConsole) return
+      if (document.querySelector(':modal, :popover-open')) return
+      const target = event.target instanceof HTMLElement ? event.target : null
+      if (target?.closest('dialog[open], [popover]')) return
+      const tag = target?.tagName
+      const inSearch = target === inputRef.current
+      const free = inSearch || !target || !target.closest(FIELDS)
       if (event.key === 'Enter' && event.ctrlKey) {
+        if (tag === 'TEXTAREA' || tag === 'SELECT') return
         event.preventDefault()
         void goLive()
         return
       }
       if (event.key === 'Escape') {
         event.preventDefault()
-        void goBack()
+        if (free) void goBack()
+        else focusSearch(false)
         return
       }
+      if (!free || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault()
         stepVerse(event.key === 'ArrowRight' ? 1 : -1)
         return
       }
-      if (event.key === 'ArrowDown') {
+      if (event.altKey) return
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
-        void step(1)
-        return
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        void step(-1)
+        void step(event.key === 'ArrowDown' ? 1 : -1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [focusSearch, goBack, goLive, step, stepVerse])
+  }, [focusSearch, goBack, goLive, onConsole, step, stepVerse])
 
   const test = useCallback(async (next: ObsSettings) => {
     const state = await window.versiculos.obs.connect(next)
@@ -450,11 +498,13 @@ export default function App(): React.JSX.Element | null {
       const size = `${done.canvas.width}×${done.canvas.height}`
       return { ok: true, message: `${done.sceneName}: ${scene}, ${input} a ${size}` }
     } catch (cause) {
-      return { ok: false, message: cause instanceof Error ? cause.message : String(cause) }
+      return { ok: false, message: messageOf(cause) }
     }
   }, [])
 
   if (!settings) return null
+
+  const install = (): void => void window.versiculos.update.install()
 
   if (!settings.wizardDone && !showConfig) {
     return (
@@ -464,8 +514,7 @@ export default function App(): React.JSX.Element | null {
           air={air}
           update={update}
           elapsed={elapsed}
-          showSettings
-          onInstall={() => void window.versiculos.update.install()}
+          onInstall={install}
           onSettings={() => {
             save({ wizardDone: true })
             setShowConfig(true)
@@ -484,123 +533,85 @@ export default function App(): React.JSX.Element | null {
     )
   }
 
-  const canPrev = selected > 0
-  const canNext = queue.length > 0 && selected < queue.length - 1
-  const prevQueue = canPrev ? (queue[selected - 1]?.reference ?? null) : null
-  const nextQueue = canNext ? (queue[selected + 1]?.reference ?? null) : null
-  const plan = preview ? planFor(preview) : null
-  const blocked = preview && plan && !plan.fits ? partReferences(preview, plan.parts) : null
   const verses = shown ? chapterVerses(books, shown) : 0
   const prevVerse = shown ? neighbourVerse(shown, verses, -1) : null
   const nextVerse = shown ? neighbourVerse(shown, verses, 1) : null
 
   return (
-    <div className="app">
-      {air.onAir && <div className="tally"></div>}
+    <div className={compact ? 'app is-compact' : 'app'} data-live={air.onAir || undefined}>
       <Titlebar
         obs={obs}
         air={air}
         update={update}
         elapsed={elapsed}
-        showSettings={!showConfig}
         compact={compact}
-        onInstall={() => void window.versiculos.update.install()}
-        onSettings={() => setShowConfig(true)}
+        onInstall={install}
+        onSettings={showConfig ? undefined : () => setShowConfig(true)}
         onCompact={toggleCompact}
       />
-      {compact ? (
-        <Compacto
-          obs={obs}
-          air={air}
-          overlay={overlay}
-          books={books}
-          query={query}
-          result={result}
-          blocked={Boolean(blocked)}
-          inputRef={inputRef}
-          canPrev={canPrev}
-          canNext={canNext}
-          prevQueue={prevQueue}
-          nextQueue={nextQueue}
-          prevVerse={prevVerse}
-          nextVerse={nextVerse}
-          onQuery={setQuery}
-          onSubmit={submit}
-          onAir={() => void goLive()}
-          onBack={() => void goBack()}
-          onPrev={() => void step(-1)}
-          onNext={() => void step(1)}
-          onPrevVerse={() => stepVerse(-1)}
-          onNextVerse={() => stepVerse(1)}
-        />
-      ) : showConfig ? (
+      {showConfig && !compact ? (
         <Configuracion
           settings={settings}
           versions={versions}
           obs={obs}
           overlay={overlay}
+          onAir={air.onAir}
+          update={update}
+          appVersion={appVersion}
           onSave={save}
           onTest={test}
           onAutoconfigure={autoconfigure}
-          onAir={air.onAir}
           onBack={() => setShowConfig(false)}
         />
       ) : (
-        <div className="body">
-          <Principal
-            settings={settings}
-            versions={versions}
-            books={books}
-            obs={obs}
-            air={air}
-            overlay={overlay}
-            query={query}
-            result={result}
-            blocked={blocked}
-            inputRef={inputRef}
-            canPrev={canPrev}
-            canNext={canNext}
-            showNav={queue.length > 1}
-            prevQueue={prevQueue}
-            nextQueue={nextQueue}
-            prevVerse={prevVerse}
-            nextVerse={nextVerse}
-            onQuery={setQuery}
-            onSubmit={submit}
-            onVersion={(next) => {
-              save({ version: next })
-              void runSearch(query, next)
-            }}
-            onAir={() => void goLive()}
-            onBack={() => void goBack()}
-            onPrev={() => void step(-1)}
-            onNext={() => void step(1)}
-            onPrevVerse={() => stepVerse(-1)}
-            onNextVerse={() => stepVerse(1)}
-            onClear={() => void clear()}
-            onSettings={() => setShowConfig(true)}
-            onCandidate={(text) => {
-              setQuery(text)
-              void runSearch(text, settings.version)
-            }}
-            onSplit={() => void split()}
-          />
-          <Sidebar
-            version={version}
-            update={update}
-            queue={queue}
-            history={history}
-            selected={selected}
-            onAir={air.onAir}
-            airReference={air.onAir ? (air.passage?.reference ?? null) : null}
-            onPick={(index) => void pickLive(index)}
-            onRemove={remove}
-            onClearQueue={clearQueue}
-            onClearHistory={() => setHistory([])}
-            onReorder={reorder}
-            onImport={importQueue}
-          />
-        </div>
+        <Consola
+          compact={compact}
+          settings={settings}
+          versions={versions}
+          books={books}
+          obs={obs}
+          air={air}
+          overlay={overlay}
+          update={update}
+          appVersion={appVersion}
+          query={query}
+          result={result}
+          staged={staged}
+          shown={shown}
+          blocked={blocked}
+          failure={failure}
+          queue={queue}
+          history={history}
+          selected={selected}
+          prevVerse={prevVerse}
+          nextVerse={nextVerse}
+          inputRef={inputRef}
+          onQuery={setQuery}
+          onSubmit={submit}
+          onVersion={changeVersion}
+          onCandidate={(text) => {
+            setQuery(text)
+            void runSearch(text, settings.version)
+          }}
+          onAir={() => void goLive()}
+          onBack={() => void goBack()}
+          onHide={() => void hideText()}
+          onClear={clear}
+          onSplit={() => void split()}
+          onStep={(delta) => void step(delta)}
+          onStepVerse={stepVerse}
+          onPick={(index, fromPointer) => {
+            void pickLive(index)
+            if (fromPointer) focusSearch()
+          }}
+          onRemove={remove}
+          onMove={reorder}
+          onClearQueue={clearQueue}
+          onClearHistory={() => setHistory([])}
+          onImport={importQueue}
+          onReloadOverlay={reloadOverlay}
+          onSettings={() => setShowConfig(true)}
+        />
       )}
     </div>
   )

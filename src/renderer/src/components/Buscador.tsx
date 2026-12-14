@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { BookInfo } from '@shared/types'
 import { completeBook, matchingBooks } from '../lib/autocomplete'
 
@@ -15,6 +15,7 @@ interface Props {
 
 export default function Buscador(props: Props): React.JSX.Element {
   const { query, books, inputRef } = props
+  const listId = useId()
   const [focused, setFocused] = useState(false)
   const [highlight, setHighlight] = useState(-1)
   const [closedList, setClosedList] = useState(false)
@@ -27,6 +28,7 @@ export default function Buscador(props: Props): React.JSX.Element {
     [books, query]
   )
   const listOpen = focused && !closedList && suggestions.length > 0
+  const optionId = (index: number): string => `${listId}-${index}`
 
   useEffect(() => {
     if (query !== pushedRef.current) {
@@ -65,7 +67,8 @@ export default function Buscador(props: Props): React.JSX.Element {
       caretToEnd(previous)
       return
     }
-    if (appended && !absorbRef.current && inserted === ' ' && previous.endsWith(' ')) {
+    if (appended && inserted === ' ' && previous.endsWith(' ')) {
+      absorbRef.current = ''
       push(previous)
       caretToEnd(previous)
       return
@@ -100,69 +103,79 @@ export default function Buscador(props: Props): React.JSX.Element {
   }
 
   return (
-    <div className="search-field">
-      <div className={focused ? 'field is-focus' : 'field'}>
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          placeholder={props.placeholder}
-          onFocus={() => setFocused(true)}
-          onBlur={() => window.setTimeout(() => setFocused(false), 120)}
-          onChange={(event) => change(event.target.value)}
-          onKeyDown={(event) => {
-            if (listOpen) {
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault()
-                event.stopPropagation()
-                const delta = event.key === 'ArrowDown' ? 1 : -1
-                setHighlight((current) => {
-                  const next = current + delta
-                  if (next < 0) return suggestions.length - 1
-                  if (next >= suggestions.length) return 0
-                  return next
-                })
-                return
-              }
-              if (event.key === 'Escape') {
-                event.preventDefault()
-                event.stopPropagation()
-                setClosedList(true)
-                return
-              }
-              if (event.key === 'Enter' && highlight >= 0) {
-                event.preventDefault()
-                event.stopPropagation()
-                choose(suggestions[highlight].name)
-                return
-              }
-            }
-            if (event.key === 'Enter' && !event.ctrlKey) {
+    <div className="combo">
+      <input
+        ref={inputRef}
+        className="combo-campo"
+        type="text"
+        role="combobox"
+        aria-label="Referencia"
+        aria-expanded={listOpen}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={listOpen && highlight >= 0 ? optionId(highlight) : undefined}
+        autoComplete="off"
+        spellCheck={false}
+        value={query}
+        placeholder={props.placeholder}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onChange={(event) => change(event.target.value)}
+        onKeyDown={(event) => {
+          if (listOpen) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               event.preventDefault()
-              setClosedList(true)
-              props.onSubmit()
+              event.stopPropagation()
+              const delta = event.key === 'ArrowDown' ? 1 : -1
+              setHighlight((current) => {
+                const next = current + delta
+                if (next < 0) return suggestions.length - 1
+                if (next >= suggestions.length) return 0
+                return next
+              })
+              return
             }
-          }}
-        />
-        <span className="ret">Enter</span>
-      </div>
-      {listOpen && (
-        <div className="suggest">
-          {suggestions.map((book, index) => (
-            <button
-              className={index === highlight ? 'suggest-item is-on' : 'suggest-item'}
-              type="button"
-              key={book.id}
-              onMouseEnter={() => setHighlight(index)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => choose(book.name)}
-            >
-              <span>{book.name}</span>
-              <span className="browser-count">{book.verses.length} cap.</span>
-            </button>
-          ))}
-        </div>
-      )}
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              setClosedList(true)
+              setHighlight(-1)
+              return
+            }
+            if (event.key === 'Enter' && highlight >= 0) {
+              event.preventDefault()
+              event.stopPropagation()
+              choose(suggestions[highlight].name)
+              return
+            }
+          }
+          if (event.key === 'Enter' && !event.ctrlKey && !event.altKey) {
+            event.preventDefault()
+            setClosedList(true)
+            props.onSubmit()
+          }
+        }}
+      />
+      <kbd className="combo-tecla" aria-hidden="true">
+        Enter
+      </kbd>
+      <ul className="combo-lista" id={listId} role="listbox" aria-label="Libros" hidden={!listOpen}>
+        {suggestions.map((book, index) => (
+          <li
+            className="combo-opcion"
+            id={optionId(index)}
+            role="option"
+            aria-selected={index === highlight}
+            key={book.id}
+            onMouseEnter={() => setHighlight(index)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => choose(book.name)}
+          >
+            <span>{book.name}</span>
+            <span className="combo-dato">{book.verses.length} cap.</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

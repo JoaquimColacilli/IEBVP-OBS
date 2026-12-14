@@ -1,5 +1,6 @@
 import type { AirState, ObsState, UpdateState } from '@shared/types'
 import Brand from './Brand'
+import Icono from './Icono'
 import { clock } from '../lib/format'
 
 interface Props {
@@ -7,83 +8,93 @@ interface Props {
   air: AirState
   update: UpdateState
   elapsed: number
-  showSettings: boolean
   compact?: boolean
-  onSettings: () => void
+  onSettings?: () => void
   onInstall: () => void
   onCompact?: () => void
 }
 
-export default function Titlebar({
-  obs,
-  air,
-  update,
-  elapsed,
-  showSettings,
-  compact = false,
-  onSettings,
-  onInstall,
-  onCompact
-}: Props): React.JSX.Element {
-  const connected = obs.status === 'conectado'
-  const estado = connected
-    ? 'OBS conectado'
-    : obs.status === 'conectando'
-      ? 'Conectando a OBS'
-      : 'OBS desconectado'
+export default function Titlebar(props: Props): React.JSX.Element {
+  const { obs, air, update, elapsed, compact = false } = props
+  const estado = obs.status === 'conectado' ? 'ok' : obs.status === 'conectando' ? 'espera' : 'off'
+  const largo =
+    estado === 'ok' ? 'OBS conectado' : estado === 'espera' ? 'Conectando a OBS' : 'Sin OBS'
+  const corto = estado === 'ok' ? 'OBS' : estado === 'espera' ? 'OBS…' : 'Sin OBS'
+
   return (
-    <header className={compact ? 'titlebar is-compact' : 'titlebar'}>
+    <header className="barra" data-compact={compact || undefined}>
       <Brand />
-      <div className="spacer"></div>
-      <span className={connected ? 'status is-ok' : 'status is-off'} title={estado}>
-        <span className="dot"></span>
-        <span className="lbl">{estado}</span>
-      </span>
-      {air.onAir && (
-        <span className="status is-live" title="Al aire">
-          <span className="dot"></span>
-          <span className="lbl">Al aire</span>
-          <span className="time">{clock(elapsed)}</span>
+      <p className="barra-obs" data-estado={estado}>
+        <span className="punto" aria-hidden="true"></span>
+        <span className="barra-largo">{largo}</span>
+        <span className="barra-corto" aria-hidden="true">
+          {corto}
         </span>
+      </p>
+      {air.onAir && (
+        <p className="barra-aire">
+          <span className="faro" aria-hidden="true"></span>
+          <span className="barra-aire-texto">Al aire</span>
+          {air.passage && <span className="barra-aire-ref">{air.passage.reference}</span>}
+          <time className="barra-reloj">{clock(elapsed)}</time>
+        </p>
       )}
+      <span className="barra-espacio"></span>
       {update.status === 'listo' && (
-        <button className="tbtn is-update" type="button" onClick={onInstall}>
+        <button className="barra-boton is-update" type="button" onClick={props.onInstall}>
           Instalar v{update.version}
         </button>
       )}
-      {showSettings && !compact && (
-        <button className="tbtn" type="button" title="Configuración" onClick={onSettings}>
-          <span className="full">Configuración</span>
-          <span className="short">Config</span>
-        </button>
-      )}
-      {onCompact && (
+      {props.onSettings && !compact && (
         <button
-          className="tbtn is-compact"
+          className="barra-boton"
           type="button"
-          title={compact ? 'Volver al tamaño normal' : 'Modo compacto: ventana chica'}
-          onClick={onCompact}
+          aria-label="Configuración"
+          onClick={props.onSettings}
         >
-          <span className="full">{compact ? 'Ampliar' : 'Compacto'}</span>
-          <span className="short">{compact ? 'Ampliar' : 'Mini'}</span>
+          <Icono name="engranaje" />
+          <span className="barra-largo">Configuración</span>
         </button>
       )}
-      <div className="wctl">
-        <span title="Minimizar" onClick={() => void window.versiculos.window.minimize()}>
-          &#8211;
-        </span>
+      {props.onCompact && (
+        <button
+          className="barra-boton"
+          type="button"
+          aria-label="Ventana compacta"
+          aria-pressed={compact}
+          onClick={props.onCompact}
+        >
+          <Icono name={compact ? 'ampliar' : 'compacta'} />
+          <span className="barra-largo">Compacta</span>
+        </button>
+      )}
+      <div className="ventana">
+        <button
+          className="ventana-boton"
+          type="button"
+          aria-label="Minimizar"
+          onClick={() => void window.versiculos.window.minimize()}
+        >
+          <Icono name="minimizar" />
+        </button>
         {!compact && (
-          <span title="Maximizar" onClick={() => void window.versiculos.window.maximize()}>
-            &#9723;
-          </span>
+          <button
+            className="ventana-boton"
+            type="button"
+            aria-label="Maximizar"
+            onClick={() => void window.versiculos.window.maximize()}
+          >
+            <Icono name="maximizar" />
+          </button>
         )}
-        <span
-          className="is-close"
-          title="Cerrar"
+        <button
+          className="ventana-boton is-cerrar"
+          type="button"
+          aria-label="Cerrar"
           onClick={() => void window.versiculos.window.close()}
         >
-          &#10005;
-        </span>
+          <Icono name="cerrar" />
+        </button>
       </div>
     </header>
   )

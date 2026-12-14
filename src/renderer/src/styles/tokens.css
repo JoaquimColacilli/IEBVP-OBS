@@ -1,78 +1,74 @@
 :root {
+  color-scheme: light;
+
   --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-serif: 'Spectral', Georgia, 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', Consolas, 'Courier New', monospace;
 
-  --c-paper: #f6f2e9;
-  --c-surface: #fffdf9;
-  --c-surface-sunk: #f0eadd;
-  --c-ink: #241f19;
-  --c-ink-2: #564c40;
-  --c-ink-3: #8a7e6d;
-  --c-line: #e4dbcb;
-  --c-line-strong: #cfc4af;
+  --papel: #f6f2e9;
+  --superficie: #fffdf9;
+  --hundido: #f0eadd;
+  --tinta: #241f19;
+  --tinta-2: #564c40;
+  --tinta-3: #73685a;
+  --linea: #e4dbcb;
+  --linea-fuerte: #cfc4af;
+  --borde-control: #948b7b;
+  --sobre-color: #ffffff;
+  --sobre-tinta-2: #d9cfbf;
 
-  --c-clay: #a9714f;
-  --c-clay-deep: #8b5a3c;
-  --c-clay-soft: #f5e8dd;
-  --c-clay-line: #e3cdb9;
+  --arcilla: #a06a4a;
+  --arcilla-hondo: #8b5a3c;
+  --arcilla-suave: #f5e8dd;
+  --arcilla-linea: #e3cdb9;
 
-  --c-sage: #5f7a5c;
-  --c-sage-soft: #e7eee3;
-  --c-sage-line: #cbd9c4;
+  --salvia: #587155;
+  --salvia-suave: #e7eee3;
+  --salvia-linea: #cbd9c4;
 
-  --c-amber: #9a6b21;
-  --c-amber-soft: #f7ecd8;
-  --c-amber-line: #e6d2ae;
+  --ambar: #8f631e;
+  --ambar-suave: #f7ecd8;
+  --ambar-linea: #e6d2ae;
 
-  --c-live: #c33a2e;
-  --c-live-deep: #9e2a20;
-  --c-live-soft: #fbe7e3;
-  --c-live-line: #efc4bd;
+  --aire: #c33a2e;
+  --aire-hondo: #9e2a20;
+  --aire-suave: #fbe7e3;
+  --aire-linea: #efc4bd;
 
-  --fs-0: 11px;
-  --fs-1: 12px;
-  --fs-2: 13px;
-  --fs-3: 14px;
-  --fs-4: 16px;
-  --fs-5: 18px;
-  --fs-6: 22px;
-  --fs-7: 28px;
-  --lh-body: 1.5;
-  --tr-wide: 0.12em;
-  --tr-caps: 0.18em;
+  --foco: #8b5a3c;
+  --velo: rgb(36 31 25 / 0.38);
 
-  --sp-1: 2px;
-  --sp-2: 4px;
-  --sp-3: 8px;
-  --sp-4: 12px;
-  --sp-5: 16px;
-  --sp-6: 20px;
-  --sp-7: 24px;
-  --sp-8: 32px;
-  --sp-9: 40px;
+  --t-1: 0.75rem;
+  --t-2: 0.8125rem;
+  --t-3: 0.875rem;
+  --t-4: 1rem;
+  --t-5: 1.25rem;
+  --t-6: 1.5rem;
+  --t-7: 1.75rem;
+  --mayus: 0.12em;
 
-  --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 10px;
+  --e-1: 0.125rem;
+  --e-2: 0.25rem;
+  --e-3: 0.5rem;
+  --e-4: 0.75rem;
+  --e-5: 1rem;
+  --e-6: 1.25rem;
+  --e-7: 1.5rem;
+  --e-8: 2rem;
+
+  --r-1: 4px;
+  --r-2: 6px;
+  --r-3: 10px;
   --r-pill: 999px;
 
-  --sh-sm: 0 1px 2px rgba(36, 31, 25, 0.06);
-  --sh-md: 0 4px 14px rgba(36, 31, 25, 0.08);
-  --ring-focus: 0 0 0 3px var(--c-clay-soft);
-  --ring-live: 0 0 0 4px var(--c-live-soft);
+  --sombra-1: 0 1px 2px rgb(36 31 25 / 0.06);
+  --sombra-2: 0 4px 14px rgb(36 31 25 / 0.08);
+  --sombra-flotante: 0 14px 36px rgb(36 31 25 / 0.2);
 
-  --titlebar-h: 44px;
-  --sidebar-w: 320px;
-  --tally-w: 3px;
-  --btn-air-h: 76px;
-  --field-h: 52px;
+  --barra-h: 40px;
+  --objetivo: 24px;
+  --campo-h: 44px;
 
-  --preview-scale: 0.32;
-  --preview-w: calc(1920px * var(--preview-scale));
-  --preview-h: calc(1080px * var(--preview-scale));
-
-  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --ease-in: cubic-bezier(0.4, 0, 0.7, 0.2);
-  --tr-fast: 120ms;
+  --curva: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --rapido: 120ms;
 }

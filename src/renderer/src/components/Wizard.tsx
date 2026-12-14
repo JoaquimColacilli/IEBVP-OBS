@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ObsSettings, ObsState, OverlayState, Settings } from '@shared/types'
+import Icono from './Icono'
 
 interface Props {
   settings: Settings
@@ -13,232 +14,236 @@ interface Props {
 
 export default function Wizard(props: Props): React.JSX.Element {
   const { settings, obs, overlay } = props
-  const [form, setForm] = useState(settings.obs)
+  const base = useId()
+  const id = (name: string): string => `${base}-${name}`
+  const [form, setForm] = useState({ ...settings.obs, port: String(settings.obs.port) })
+  const [portError, setPortError] = useState(false)
   const [sceneReady, setSceneReady] = useState(false)
   const [manual, setManual] = useState(false)
   const [pick, setPick] = useState('')
   const [auto, setAuto] = useState<{ ok: boolean; message: string } | null>(null)
+  const [working, setWorking] = useState(false)
 
   const connected = obs.status === 'conectado'
   const step = !connected ? 1 : !sceneReady ? 2 : 3
+  const state = (index: number): 'hecho' | 'actual' | 'pendiente' =>
+    index < step ? 'hecho' : index === step ? 'actual' : 'pendiente'
 
-  const stepClass = (index: number): string => {
-    if (index < step) return 'step is-done'
-    if (index === step) return 'step is-active'
-    return 'step is-todo'
+  const connect = (): void => {
+    const port = Number(form.port)
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      setPortError(true)
+      return
+    }
+    setPortError(false)
+    void props.onTest({ host: form.host.trim() || 'localhost', port, password: form.password })
   }
 
   return (
-    <div className="doc">
-      <div className="doc-h">
+    <main className="doc">
+      <header className="doc-cabecera">
         <h1>Primer uso</h1>
-        <span className="chip">Paso {step} de 3</span>
-      </div>
+        <p className="insignia">Paso {step} de 3</p>
+      </header>
 
-      <section className={stepClass(1)}>
-        <span className="num">{step > 1 ? '✓' : '1'}</span>
-        <div>
-          <h2>Conectar con OBS</h2>
-          <p className="desc">
-            {connected
-              ? 'Conexión establecida con obs-websocket.'
-              : 'En OBS, menú Herramientas → Configuración del servidor WebSocket. No está en Ajustes.'}
-          </p>
-          {!connected && (
-            <ul className="checks">
+      <ol className="pasos-guia">
+        <li className="guia" data-estado={state(1)} aria-current={step === 1 ? 'step' : undefined}>
+          <span className="guia-num" aria-hidden="true">
+            {step > 1 ? <Icono name="check" /> : '1'}
+          </span>
+          <div className="guia-cuerpo">
+            <h2>Conectar con OBS</h2>
+            {connected ? (
+              <p className="tarjeta-ayuda">Listo: la app ya habla con OBS.</p>
+            ) : (
+              <>
+                <p className="tarjeta-ayuda">
+                  En OBS, abrí <strong>Herramientas → Configuración del servidor WebSocket</strong>.
+                  No está en Ajustes.
+                </p>
+                <ol className="guia-lista">
+                  <li>
+                    Tildá <strong>Habilitar servidor WebSocket</strong>.
+                  </li>
+                  <li>
+                    Dejá el puerto en <strong>4455</strong>.
+                  </li>
+                  <li>
+                    Tocá <strong>Mostrar información de conexión</strong> y copiá la contraseña. Si
+                    preferís, borrala y escribí una propia.
+                  </li>
+                  <li>
+                    <strong>Aplicar</strong> y <strong>Aceptar</strong>. Después pegá los datos acá
+                    abajo.
+                  </li>
+                </ol>
+              </>
+            )}
+            <div className="campos">
+              <div className="campo">
+                <label htmlFor={id('host')}>Equipo</label>
+                <input
+                  id={id('host')}
+                  type="text"
+                  spellCheck={false}
+                  value={form.host}
+                  onChange={(event) => setForm({ ...form, host: event.target.value })}
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor={id('port')}>Puerto</label>
+                <input
+                  id={id('port')}
+                  type="text"
+                  inputMode="numeric"
+                  value={form.port}
+                  aria-invalid={portError || undefined}
+                  onChange={(event) => setForm({ ...form, port: event.target.value })}
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor={id('password')}>Contraseña</label>
+                <input
+                  id={id('password')}
+                  type="password"
+                  value={form.password}
+                  onChange={(event) => setForm({ ...form, password: event.target.value })}
+                />
+              </div>
+            </div>
+            {portError && (
+              <p className="campo-error" role="alert">
+                El puerto tiene que ser un número entre 1 y 65535.
+              </p>
+            )}
+            <div className="fila-acciones">
+              {!connected && (
+                <button className="btn is-accent" type="button" onClick={connect}>
+                  Conectar
+                </button>
+              )}
+              <p className="pastilla" role="status" data-estado={connected ? 'ok' : obs.status}>
+                {connected
+                  ? `Conectado · OBS ${obs.obsVersion}`
+                  : obs.status === 'conectando'
+                    ? 'Conectando…'
+                    : (obs.error ?? '')}
+              </p>
+            </div>
+          </div>
+        </li>
+
+        <li className="guia" data-estado={state(2)} aria-current={step === 2 ? 'step' : undefined}>
+          <span className="guia-num" aria-hidden="true">
+            {step > 2 ? <Icono name="check" /> : '2'}
+          </span>
+          <div className="guia-cuerpo">
+            <h2>Preparar la escena</h2>
+            <p className="tarjeta-ayuda">La app arma todo en OBS. No hace falta tocar nada.</p>
+            <ul className="guia-lista is-plus">
               <li>
-                <span className="mk">1</span>
-                <span>
-                  Tildá <strong>Habilitar servidor WebSocket</strong>.
-                </span>
+                La escena <strong>{settings.sceneName}</strong>, al final de la lista de escenas.
               </li>
               <li>
-                <span className="mk">2</span>
-                <span>
-                  Dejá el puerto en <strong>4455</strong>.
-                </span>
+                La Browser Source <strong>{settings.inputName}</strong>, del tamaño del lienzo de
+                OBS{obs.canvas ? ` (${obs.canvas.width}×${obs.canvas.height})` : ''} y apuntando al
+                overlay de esta compu.
               </li>
               <li>
-                <span className="mk">3</span>
-                <span>
-                  La contraseña la genera OBS solo: tocá{' '}
-                  <strong>Mostrar información de conexión</strong> y copiala. Si preferís, borrala y
-                  escribí una propia.
-                </span>
-              </li>
-              <li>
-                <span className="mk">4</span>
-                <span>
-                  <strong>Aplicar</strong> y <strong>Aceptar</strong>. Después pegá los datos acá
-                  abajo.
-                </span>
+                VOLVER regresa a la escena que estaba al aire cuando emitiste: sacá el versículo
+                desde la escena del culto.
               </li>
             </ul>
-          )}
-          <div className="grid g3">
-            <label className="f">
-              Host
-              <input
-                type="text"
-                value={form.host}
-                onChange={(event) => setForm({ ...form, host: event.target.value })}
-              />
-            </label>
-            <label className="f">
-              Puerto
-              <input
-                type="text"
-                value={String(form.port)}
-                onChange={(event) => setForm({ ...form, port: Number(event.target.value) || 0 })}
-              />
-            </label>
-            <label className="f">
-              Contraseña
-              <input
-                type="password"
-                value={form.password}
-                onChange={(event) => setForm({ ...form, password: event.target.value })}
-              />
-            </label>
-          </div>
-          <div className="row" style={{ marginTop: 'var(--sp-5)' }}>
-            {connected ? (
-              <span className="pill">
-                <span className="dot"></span>Conectado · OBS {obs.obsVersion}
-              </span>
+            {manual ? (
+              <div className="fila-acciones">
+                <div className="campo">
+                  <label htmlFor={id('pick')}>Escena que ya armaste</label>
+                  <select
+                    id={id('pick')}
+                    value={pick}
+                    onChange={(event) => setPick(event.target.value)}
+                  >
+                    <option value="">Elegí la escena</option>
+                    {obs.scenes.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  className="btn is-accent"
+                  type="button"
+                  disabled={!pick}
+                  onClick={() => {
+                    props.onSave({ sceneName: pick })
+                    setSceneReady(true)
+                  }}
+                >
+                  Usar esta escena
+                </button>
+              </div>
             ) : (
-              <button className="btn is-clay" type="button" onClick={() => void props.onTest(form)}>
-                Conectar
-              </button>
+              <div className="fila-acciones">
+                <button
+                  className="btn is-accent"
+                  type="button"
+                  disabled={step !== 2 || working}
+                  onClick={() => {
+                    setWorking(true)
+                    void props.onAutoconfigure().then((done) => {
+                      setAuto(done)
+                      setWorking(false)
+                      if (done.ok) setSceneReady(true)
+                    })
+                  }}
+                >
+                  Crear la escena
+                </button>
+                <button
+                  className="link"
+                  type="button"
+                  disabled={step !== 2}
+                  onClick={() => setManual(true)}
+                >
+                  Ya la armé a mano
+                </button>
+              </div>
             )}
-            {!connected && obs.error && (
-              <span className="pill is-off">
-                <span className="dot"></span>
-                {obs.error}
-              </span>
-            )}
+            <p className="dato">
+              <code>{overlay.url || 'El servidor del overlay no está escuchando'}</code>
+            </p>
+            <p className="pastilla" role="status" data-estado={auto?.ok ? 'ok' : 'off'}>
+              {auto?.message ?? ''}
+            </p>
           </div>
-        </div>
-      </section>
+        </li>
 
-      <section className={stepClass(2)}>
-        <span className="num">{step > 2 ? '✓' : '2'}</span>
-        <div>
-          <h2>Autoconfigurar la escena</h2>
-          <p className="desc">La app crea todo en OBS. No hace falta tocar nada a mano.</p>
-          <ul className="checks">
-            <li>
-              <span className="mk">&#43;</span>
-              <span>
-                Escena <strong>{settings.sceneName}</strong>, al final de la lista de escenas.
-              </span>
-            </li>
-            <li>
-              <span className="mk">&#43;</span>
-              <span>
-                Browser Source <strong>{settings.inputName}</strong> del tamaño del lienzo de OBS
-                {obs.canvas ? ` (${obs.canvas.width}×${obs.canvas.height})` : ''}, apuntando al
-                overlay local.
-              </span>
-            </li>
-            <li>
-              <span className="mk">&#43;</span>
-              <span>
-                Nada más. La escena a la que VOLVER regresa se guarda sola en el momento de emitir:
-                sacá el versículo al aire desde la escena del culto, no desde la del versículo.
-              </span>
-            </li>
-          </ul>
-          {manual ? (
-            <div className="row wrap">
-              <select
-                className="ver"
-                style={{ height: '38px', minWidth: '200px', fontSize: 'var(--fs-3)' }}
-                value={pick}
-                onChange={(event) => setPick(event.target.value)}
-              >
-                <option value="">Elegí la escena</option>
-                {obs.scenes.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+        <li className="guia" data-estado={state(3)} aria-current={step === 3 ? 'step' : undefined}>
+          <span className="guia-num" aria-hidden="true">
+            3
+          </span>
+          <div className="guia-cuerpo">
+            <h2>Listo para usar</h2>
+            <p className="tarjeta-ayuda">
+              Buscá una referencia, mirá la vista previa y sacala al aire con Ctrl + Enter. Esc
+              vuelve a la escena anterior.
+            </p>
+            <div className="fila-acciones">
               <button
-                className="btn is-clay"
+                className="btn is-primary"
                 type="button"
-                disabled={!pick}
-                onClick={() => {
-                  props.onSave({ sceneName: pick })
-                  setSceneReady(true)
-                }}
+                disabled={step !== 3}
+                onClick={props.onFinish}
               >
-                Usar esta escena
+                Empezar
               </button>
             </div>
-          ) : (
-            <div className="row wrap">
-              <button
-                className="btn is-clay"
-                type="button"
-                disabled={step !== 2}
-                onClick={() => {
-                  void props.onAutoconfigure().then((done) => {
-                    setAuto(done)
-                    if (done.ok) setSceneReady(true)
-                  })
-                }}
-              >
-                Crear escena automáticamente
-              </button>
-              <button
-                className="link"
-                type="button"
-                disabled={step !== 2}
-                onClick={() => setManual(true)}
-              >
-                Ya la creé a mano, elegirla de una lista
-              </button>
-            </div>
-          )}
-          <div className="row" style={{ marginTop: 'var(--sp-5)' }}>
-            <span className="mono">
-              {overlay.url || 'El server del overlay no está escuchando'}
-            </span>
           </div>
-          {auto && (
-            <div className="row" style={{ marginTop: 'var(--sp-4)' }}>
-              <span className={auto.ok ? 'pill' : 'pill is-off'}>
-                <span className="dot"></span>
-                {auto.message}
-              </span>
-            </div>
-          )}
-        </div>
-      </section>
+        </li>
+      </ol>
 
-      <section className={stepClass(3)}>
-        <span className="num">3</span>
-        <div>
-          <h2>Listo para usar</h2>
-          <p className="desc">
-            Buscá una referencia, revisá el preview y sacala al aire con Ctrl + Enter. Esc vuelve a
-            la escena anterior.
-          </p>
-          <div className="row">
-            <button
-              className="btn is-primary"
-              type="button"
-              disabled={step !== 3}
-              onClick={props.onFinish}
-            >
-              Empezar
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <div className="wiz-foot">Todo esto se puede cambiar después en Configuración.</div>
-    </div>
+      <p className="doc-pie">Todo esto se puede cambiar después en Configuración.</p>
+    </main>
   )
 }
