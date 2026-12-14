@@ -44,7 +44,15 @@ function createWindow(): void {
   }
 }
 
-void app.whenReady().then(async () => {
+function focusWindow(): void {
+  const [window] = BrowserWindow.getAllWindows()
+  if (!window) return
+  if (window.isMinimized()) window.restore()
+  window.show()
+  window.focus()
+}
+
+async function start(): Promise<void> {
   electronApp.setAppUserModelId('ar.org.iebvp.versiculos')
 
   app.on('browser-window-created', (_, window) => {
@@ -72,7 +80,14 @@ void app.whenReady().then(async () => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
-})
+}
+
+if (is.dev || app.requestSingleInstanceLock()) {
+  app.on('second-instance', focusWindow)
+  void app.whenReady().then(start)
+} else {
+  app.quit()
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
