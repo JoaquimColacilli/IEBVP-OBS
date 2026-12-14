@@ -30,7 +30,7 @@ export default defineConfig(
     }
   },
   {
-    files: ['scripts/**/*.mjs', 'resources/overlay/*.js'],
+    files: ['scripts/**/*.mjs', 'test/**/*.mjs', 'resources/overlay/*.js'],
     rules: {
       '@typescript-eslint/explicit-function-return-type': 'off'
     }

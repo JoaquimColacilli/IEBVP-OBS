@@ -1,5 +1,6 @@
 import Store from 'electron-store'
-import { ZOOM_STEPS, type ObsSettings, type Settings } from '@shared/types'
+import { APARIENCIA_INICIAL, normalizarApariencia } from '@shared/appearance'
+import { ZOOM_STEPS, type Apariencia, type ObsSettings, type Settings } from '@shared/types'
 
 export const DEFAULT_SETTINGS: Settings = {
   obs: { host: 'localhost', port: 4455, password: '' },
@@ -10,7 +11,8 @@ export const DEFAULT_SETTINGS: Settings = {
   version: 'RVR1960',
   overlayPort: 4780,
   wizardDone: false,
-  zoom: 1
+  zoom: 1,
+  apariencia: APARIENCIA_INICIAL
 }
 
 const store = new Store<Settings>({ name: 'ajustes', defaults: DEFAULT_SETTINGS })
@@ -39,7 +41,7 @@ export function sanitizeObs(raw: unknown): Partial<ObsSettings> {
   return clean
 }
 
-function cleanFields(input: Record<string, unknown>): Partial<Settings> {
+function cleanFields(input: Record<string, unknown>, apariencia: Apariencia): Partial<Settings> {
   const clean: Partial<Settings> = {}
   if (isText(input.sceneName) && input.sceneName.trim()) clean.sceneName = input.sceneName
   if (isText(input.inputName) && input.inputName.trim()) clean.inputName = input.inputName
@@ -51,13 +53,14 @@ function cleanFields(input: Record<string, unknown>): Partial<Settings> {
   if (isPort(input.overlayPort, 1024)) clean.overlayPort = input.overlayPort
   if (typeof input.wizardDone === 'boolean') clean.wizardDone = input.wizardDone
   if (typeof input.zoom === 'number' && ZOOM_STEPS.includes(input.zoom)) clean.zoom = input.zoom
+  if ('apariencia' in input) clean.apariencia = normalizarApariencia(input.apariencia, apariencia)
   return clean
 }
 
 export function sanitize(raw: unknown): Partial<Settings> {
   if (!raw || typeof raw !== 'object') return {}
   const input = raw as Record<string, unknown>
-  const clean = cleanFields(input)
+  const clean = cleanFields(input, getSettings().apariencia)
   if ('obs' in input) clean.obs = { ...getSettings().obs, ...sanitizeObs(input.obs) }
   return clean
 }
@@ -66,7 +69,7 @@ function read(): Settings {
   const stored = store.store as unknown as Record<string, unknown>
   return {
     ...DEFAULT_SETTINGS,
-    ...cleanFields(stored),
+    ...cleanFields(stored, DEFAULT_SETTINGS.apariencia),
     obs: { ...DEFAULT_SETTINGS.obs, ...sanitizeObs(stored.obs) }
   }
 }

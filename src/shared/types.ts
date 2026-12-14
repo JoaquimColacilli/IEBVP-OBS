@@ -6,6 +6,36 @@ export const ZOOM_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 
 export type Fit = 's' | 'm' | 'l' | 'xl'
 
+export type Composicion = 'pantalla' | 'velo' | 'franja'
+
+export type EstiloCamara = 'velo' | 'franja'
+
+export type ColorTexto = 'auto' | 'oscuro' | 'claro'
+
+export interface Apariencia {
+  camara: boolean
+  estilo: EstiloCamara
+  fuente: string
+  fondo: string
+  opacidad: number
+  texto: ColorTexto
+}
+
+export interface Look {
+  comp: Composicion
+  vars: Record<string, string>
+}
+
+export interface AppearanceState {
+  look: Look
+  pending: boolean
+}
+
+export interface CameraSource {
+  name: string
+  kind: 'escena' | 'entrada'
+}
+
 export interface VersionInfo {
   id: string
   name: string
@@ -78,6 +108,7 @@ export interface Settings {
   overlayPort: number
   wizardDone: boolean
   zoom: number
+  apariencia: Apariencia
 }
 
 export interface ObsState {
@@ -138,9 +169,10 @@ export interface AutoConfigureResult {
 }
 
 export interface OverlayMessage {
-  type: 'estado' | 'contenido' | 'mostrar' | 'ocultar' | 'hola'
+  type: 'estado' | 'contenido' | 'mostrar' | 'ocultar' | 'hola' | 'apariencia'
   build?: string
   passage?: Passage | null
   staged?: Passage | null
   visible?: boolean
+  look?: Look
 }
