@@ -262,6 +262,16 @@ select {
 .preview .ov-credit {
   will-change: auto;
 }
+.ov-probe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
 .preview.is-live {
   border-color: var(--c-live);
   box-shadow: var(--ring-live);

@@ -11,12 +11,14 @@ import type {
   UpdateState,
   VersionInfo
 } from '@shared/types'
+import { sameReference } from '@shared/passage'
 import Compacto from './components/Compacto'
 import Configuracion from './components/Configuracion'
 import Principal from './components/Principal'
 import Sidebar, { type HistoryEntry, type ImportReport } from './components/Sidebar'
 import Titlebar from './components/Titlebar'
 import Wizard from './components/Wizard'
+import { partReferences, planFor, prepared } from './lib/fit'
 import { hourOf } from './lib/format'
 import { chapterVerses, neighbourVerse } from './lib/passage'
 
@@ -130,7 +132,7 @@ export default function App(): React.JSX.Element | null {
   const shown = air.onAir ? air.passage : preview
 
   useEffect(() => {
-    if (preview) void window.versiculos.air.preview(preview)
+    if (preview && planFor(preview).fits) void window.versiculos.air.preview(preview)
   }, [preview])
 
   useEffect(() => {
@@ -206,7 +208,7 @@ export default function App(): React.JSX.Element | null {
 
   const emitLive = useCallback(
     async (passage: Passage) => {
-      if (!canEmitRef.current) return
+      if (!canEmitRef.current || !planFor(passage).fits) return
       const live = livePassageRef.current
       if (live && live.reference === passage.reference && live.version === passage.version) return
       if (overlayRef.current.clients === 0) return
@@ -227,10 +229,14 @@ export default function App(): React.JSX.Element | null {
         return
       }
       const found = await window.versiculos.bible.search(trimmed, id)
-      setResult(found)
-      if (!found.ok) return
-      setSelected(enqueue(found.passage))
-      await emitLive(found.passage)
+      if (!found.ok) {
+        setResult(found)
+        return
+      }
+      const passage = prepared(found.passage)
+      setResult({ ok: true, passage })
+      setSelected(enqueue(passage))
+      await emitLive(passage)
     },
     [emitLive, enqueue]
   )
@@ -240,26 +246,27 @@ export default function App(): React.JSX.Element | null {
     void runSearch(query, settings.version)
   }, [query, runSearch, settings])
 
-  const pick = useCallback((index: number) => {
-    const passage = queueRef.current[index]
-    if (!passage) return
+  const pick = useCallback((index: number): Passage | null => {
+    const stored = queueRef.current[index]
+    if (!stored) return null
+    const passage = prepared(stored)
     setSelected(index)
     setQuery(passage.reference)
     setResult({ ok: true, passage })
+    return passage
   }, [])
 
   const pickLive = useCallback(
     async (index: number) => {
-      const passage = queueRef.current[index]
-      if (!passage) return
-      pick(index)
-      await emitLive(passage)
+      const passage = pick(index)
+      if (passage) await emitLive(passage)
     },
     [emitLive, pick]
   )
 
   const goLive = useCallback(async () => {
     if (!result?.ok || obs.status !== 'conectado' || overlay.clients === 0) return
+    if (!planFor(result.passage).fits) return
     const live = livePassageRef.current
     const passage = result.passage
     if (live && live.reference === passage.reference && live.version === passage.version) return
@@ -282,8 +289,8 @@ export default function App(): React.JSX.Element | null {
       const base = selected < 0 ? (delta > 0 ? -1 : 0) : selected
       const next = Math.min(current.length - 1, Math.max(0, base + delta))
       if (next === selected) return
-      pick(next)
-      await emitLive(current[next])
+      const passage = pick(next)
+      if (passage) await emitLive(passage)
     },
     [emitLive, pick, selected]
   )
@@ -331,6 +338,31 @@ export default function App(): React.JSX.Element | null {
     if (air.onAir) setAir(await window.versiculos.air.blank())
     inputRef.current?.focus()
   }, [air.onAir])
+
+  const split = useCallback(async () => {
+    if (!result?.ok) return
+    const whole = result.passage
+    const plan = planFor(whole)
+    if (plan.fits || plan.parts.length < 2) return
+    const found = await window.versiculos.bible.searchMany(
+      partReferences(whole, plan.parts),
+      whole.version
+    )
+    const pieces = found.flatMap((item) => (item.ok ? [prepared(item.passage)] : []))
+    if (pieces.length !== plan.parts.length) return
+    const current = queueRef.current
+    const at = current.findIndex((item) => sameReference(item, whole))
+    const kept = current.filter(
+      (item) => !sameReference(item, whole) && !pieces.some((piece) => sameReference(piece, item))
+    )
+    const before =
+      at >= 0 ? current.slice(0, at).filter((item) => kept.includes(item)).length : kept.length
+    setQueue([...kept.slice(0, before), ...pieces, ...kept.slice(before)])
+    setSelected(before)
+    setQuery(pieces[0].reference)
+    setResult({ ok: true, passage: pieces[0] })
+    inputRef.current?.focus()
+  }, [result])
 
   const clearQueue = useCallback(() => {
     setQueue([])
@@ -456,6 +488,8 @@ export default function App(): React.JSX.Element | null {
   const canNext = queue.length > 0 && selected < queue.length - 1
   const prevQueue = canPrev ? (queue[selected - 1]?.reference ?? null) : null
   const nextQueue = canNext ? (queue[selected + 1]?.reference ?? null) : null
+  const plan = preview ? planFor(preview) : null
+  const blocked = preview && plan && !plan.fits ? partReferences(preview, plan.parts) : null
   const verses = shown ? chapterVerses(books, shown) : 0
   const prevVerse = shown ? neighbourVerse(shown, verses, -1) : null
   const nextVerse = shown ? neighbourVerse(shown, verses, 1) : null
@@ -482,6 +516,7 @@ export default function App(): React.JSX.Element | null {
           books={books}
           query={query}
           result={result}
+          blocked={Boolean(blocked)}
           inputRef={inputRef}
           canPrev={canPrev}
           canNext={canNext}
@@ -521,6 +556,7 @@ export default function App(): React.JSX.Element | null {
             overlay={overlay}
             query={query}
             result={result}
+            blocked={blocked}
             inputRef={inputRef}
             canPrev={canPrev}
             canNext={canNext}
@@ -547,6 +583,7 @@ export default function App(): React.JSX.Element | null {
               setQuery(text)
               void runSearch(text, settings.version)
             }}
+            onSplit={() => void split()}
           />
           <Sidebar
             version={version}

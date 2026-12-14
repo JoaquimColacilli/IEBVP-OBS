@@ -1,4 +1,5 @@
 import type { AirState, Passage, Settings } from '@shared/types'
+import { FITS, fitFor, versesHtml, versesText } from '@shared/passage'
 import { hideOverlay, overlayState, setOverlayContent, showOverlay } from './overlay/server'
 import { obsState, onObsState, onSceneRenamed, programScene, setScene } from './obs/service'
 import { track } from './timing'
@@ -66,6 +67,18 @@ function samePassage(one: Passage | null, other: Passage): boolean {
   )
 }
 
+function checked(passage: Passage): Passage {
+  const verses = Array.isArray(passage?.verses)
+    ? passage.verses
+        .map((verse) => ({ number: Number(verse.number), text: String(verse.text ?? '') }))
+        .filter((verse) => Number.isInteger(verse.number) && verse.number > 0 && verse.text)
+    : []
+  if (!verses.length) throw new Error('El pasaje llegó vacío')
+  const text = versesText(verses)
+  const fit = FITS.includes(passage.fit) ? passage.fit : fitFor(text.length)
+  return { ...passage, verses, text, html: versesHtml(verses), fit }
+}
+
 async function stillOnVerseScene(): Promise<boolean> {
   return (await programScene()) === verseScene
 }
@@ -98,10 +111,11 @@ onObsState((obs) => {
 
 export function previewAir(passage: Passage | null): void {
   if (!passage) return
-  setOverlayContent(passage)
+  setOverlayContent(checked(passage))
 }
 
-export async function goLive(passage: Passage, settings: Settings): Promise<AirState> {
+export async function goLive(incoming: Passage, settings: Settings): Promise<AirState> {
+  const passage = checked(incoming)
   if (obsState().status !== 'conectado') throw new Error('OBS no está conectado')
   if (state.onAir && samePassage(state.passage, passage)) return state
   if (overlayState().clients === 0) throw new Error('El overlay no está conectado en OBS')

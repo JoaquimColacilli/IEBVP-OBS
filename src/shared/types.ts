@@ -20,6 +20,11 @@ export interface BookInfo {
   verses: number[]
 }
 
+export interface PassageVerse {
+  number: number
+  text: string
+}
+
 export interface Passage {
   bookId: string
   book: string
@@ -32,7 +37,7 @@ export interface Passage {
   text: string
   html: string
   fit: Fit
-  verseLengths: number[]
+  verses: PassageVerse[]
 }
 
 export interface Candidate {

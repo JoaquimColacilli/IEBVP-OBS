@@ -1,5 +1,6 @@
 import { bcv_parser } from 'bible-passage-reference-parser/cjs/es_bcv_parser.js'
-import type { Candidate, Fit, Passage, SearchResult } from '@shared/types'
+import type { Candidate, Passage, PassageVerse, SearchResult } from '@shared/types'
+import { fitFor, referenceOf, versesHtml, versesText } from '@shared/passage'
 import { loadBible, type Bible, type BibleBook } from './library'
 
 const parser = new bcv_parser()
@@ -65,17 +66,6 @@ function findBook(bible: Bible, query: string): { book: BibleBook; rest: string[
   return null
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-export function fitFor(text: string): Fit {
-  if (text.length <= 90) return 's'
-  if (text.length <= 260) return 'm'
-  if (text.length <= 620) return 'l'
-  return 'xl'
-}
-
 function verseCount(book: BibleBook, chapter: number): number {
   return book.chapters[chapter - 1]?.length ?? 0
 }
@@ -89,34 +79,26 @@ function buildPassage(
 ): Passage | null {
   const verses = book.chapters[chapter - 1]
   if (!verses) return null
-  const picked: { number: number; text: string }[] = []
+  const picked: PassageVerse[] = []
   for (let number = from; number <= to; number++) {
     const text = verses[number - 1]
     if (text) picked.push({ number, text })
   }
   if (!picked.length) return null
-  const text = picked.map((verse) => verse.text).join(' ')
-  const html =
-    picked.length === 1
-      ? escapeHtml(picked[0].text)
-      : picked
-          .map((verse) => `<span class="ov-num">${verse.number}</span>${escapeHtml(verse.text)}`)
-          .join(' ')
-  const reference =
-    from === to ? `${book.name} ${chapter}:${from}` : `${book.name} ${chapter}:${from}-${to}`
+  const text = versesText(picked)
   return {
     bookId: book.id,
     book: book.name,
     chapter,
     from,
     to,
-    reference,
+    reference: referenceOf(book.name, chapter, from, to),
     version: bible.id,
     credit: bible.credit,
     text,
-    html,
-    fit: fitFor(text),
-    verseLengths: picked.map((verse) => verse.text.length)
+    html: versesHtml(picked),
+    fit: fitFor(text.length),
+    verses: picked
   }
 }
 

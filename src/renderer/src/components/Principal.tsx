@@ -8,14 +8,12 @@ import type {
   Settings,
   VersionInfo
 } from '@shared/types'
-import { lastVerseThatFits } from '../lib/autocomplete'
 import { hourOf } from '../lib/format'
 import { chapterVerses } from '../lib/passage'
 import BookBrowser from './BookBrowser'
 import Buscador from './Buscador'
 import OverlayFrame from './OverlayFrame'
 
-const MAX_LINES = 6
 const PREVIEW_MAX = 614
 const STAGE_GAP = 12
 
@@ -28,6 +26,7 @@ interface Props {
   overlay: OverlayState
   query: string
   result: SearchResult | null
+  blocked: string[] | null
   inputRef: RefObject<HTMLInputElement | null>
   canPrev: boolean
   canNext: boolean
@@ -48,15 +47,13 @@ interface Props {
   onClear: () => void
   onSettings: () => void
   onCandidate: (query: string) => void
+  onSplit: () => void
 }
 
 export default function Principal(props: Props): React.JSX.Element {
   const { settings, versions, books, obs, air, overlay, query, result, inputRef } = props
   const [reloading, setReloading] = useState(false)
-  const [lines, setLines] = useState(0)
   const [browsing, setBrowsing] = useState(false)
-  const [ignored, setIgnored] = useState<string[]>([])
-  const verseRef = useRef<HTMLParagraphElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
   const captionRef = useRef<HTMLDivElement | null>(null)
   const stepperRef = useRef<HTMLDivElement | null>(null)
@@ -66,21 +63,10 @@ export default function Principal(props: Props): React.JSX.Element {
   const attached = overlay.clients > 0
   const passage = air.onAir ? air.passage : result?.ok ? result.passage : null
   const miss = !air.onAir && result && !result.ok ? result : null
-  const canAir = connected && attached && Boolean(result?.ok)
+  const blocked = props.blocked
+  const canAir = connected && attached && Boolean(result?.ok) && !blocked
   const stepping = !miss && Boolean(passage) && Boolean(props.prevVerse || props.nextVerse)
   const total = passage ? chapterVerses(books, passage) : 0
-
-  useEffect(() => {
-    const node = verseRef.current
-    if (!node || !passage) return
-    const measure = (): void => {
-      const height = parseFloat(window.getComputedStyle(node).lineHeight)
-      setLines(height > 0 ? Math.round(node.offsetHeight / height) : 0)
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [passage])
 
   useEffect(() => {
     const node = stageRef.current
@@ -104,12 +90,6 @@ export default function Principal(props: Props): React.JSX.Element {
     '--preview-scale': `${previewWidth / 1920}`
   } as React.CSSProperties
 
-  const key = passage ? `${passage.version}|${passage.reference}` : ''
-  const overflows = Boolean(passage) && lines > MAX_LINES && !ignored.includes(key)
-  const cut = overflows && passage ? lastVerseThatFits(passage, lines, MAX_LINES) : null
-  const suggestion =
-    cut && passage ? `${passage.book} ${passage.chapter}:${passage.from}-${cut}` : null
-
   const airSub = air.onAir
     ? air.passage
       ? `${air.passage.reference} · ${air.passage.version}`
@@ -122,7 +102,9 @@ export default function Principal(props: Props): React.JSX.Element {
           ? miss
             ? 'Sin versículo'
             : 'Buscá un versículo'
-          : 'Ctrl + Enter'
+          : blocked
+            ? 'No entra entero'
+            : 'Ctrl + Enter'
 
   const caption = air.onAir ? (
     <>
@@ -240,32 +222,16 @@ export default function Principal(props: Props): React.JSX.Element {
         )}
       </div>
 
-      {overflows && (
-        <div className="banner">
-          <strong>No entra en pantalla.</strong>
+      {blocked && (
+        <div className="banner" role="alert">
+          <strong>No entra entero en pantalla.</strong>
           <span>
-            El pasaje ocupa {lines} líneas y en el overlay entran {MAX_LINES}: se va a ver cortado.
+            Para emitirlo hay que partirlo en {blocked.length}: {blocked.slice(0, 3).join(' · ')}
+            {blocked.length > 3 ? ' …' : ''}
           </span>
           <span className="spacer"></span>
-          {suggestion && (
-            <button
-              className="btn"
-              type="button"
-              onClick={() => {
-                setIgnored((current) => [...current, key])
-                props.onCandidate(suggestion)
-              }}
-            >
-              Emitir {suggestion}
-            </button>
-          )}
-          <button
-            className="banner-close"
-            type="button"
-            title="No avisar de nuevo por este pasaje"
-            onClick={() => setIgnored((current) => [...current, key])}
-          >
-            &#10005;
+          <button className="btn" type="button" onClick={props.onSplit}>
+            Partir en {blocked.length}
           </button>
         </div>
       )}
@@ -341,7 +307,7 @@ export default function Principal(props: Props): React.JSX.Element {
                   </div>
                 </>
               )}
-              <OverlayFrame passage={passage} visible={Boolean(passage)} verseRef={verseRef} />
+              <OverlayFrame passage={passage} visible={Boolean(passage)} />
             </div>
             {stepping && passage && (
               <div className="stepper" ref={stepperRef} style={{ width: `${previewWidth}px` }}>

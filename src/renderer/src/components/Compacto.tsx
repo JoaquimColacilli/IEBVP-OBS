@@ -9,6 +9,7 @@ interface Props {
   books: BookInfo[]
   query: string
   result: SearchResult | null
+  blocked: boolean
   inputRef: RefObject<HTMLInputElement | null>
   canPrev: boolean
   canNext: boolean
@@ -32,14 +33,16 @@ export default function Compacto(props: Props): React.JSX.Element {
   const connected = obs.status === 'conectado'
   const passage = air.onAir ? air.passage : result?.ok ? result.passage : null
   const attached = overlay.clients > 0
-  const canAir = connected && attached && Boolean(result?.ok)
+  const canAir = connected && attached && Boolean(result?.ok) && !props.blocked
   const airSub = !connected
     ? 'Requiere OBS'
     : !attached
       ? 'Overlay sin conectar'
       : !result?.ok
         ? 'Sin versículo'
-        : 'Ctrl + Enter'
+        : props.blocked
+          ? 'No entra: partilo en la vista completa'
+          : 'Ctrl + Enter'
   const stepping = Boolean(passage) && Boolean(props.prevVerse || props.nextVerse)
 
   const label = passage
