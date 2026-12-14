@@ -177,13 +177,46 @@ los dos activado, OBS levanta el Chromium embebido recién al cambiar a la escen
 carga de la página, la conexión al websocket y las fuentes justo durante la transición. Por eso
 la app no confía en cómo quedó configurada la fuente: **cada vez que se conecta a OBS lee los
 settings de esa Browser Source y, si alguno de los dos está activado, los apaga**. Solo toca
-esas dos claves; el resto de la configuración (URL, tamaño, CSS propio, audio) queda como
-estaba, y si ya estaban bien no escribe nada.
+esas dos claves y el puerto de la URL (ver abajo); el resto de la configuración (tamaño, CSS
+propio, audio) queda como estaba, y si ya estaban bien no escribe nada.
 
 El server del overlay escucha en `127.0.0.1` en el puerto **4780**, configurable en
-Configuración. Si el puerto está ocupado, la app prueba los diez siguientes y muestra el que
-quedó activo. Rutas útiles: `/overlay.html?live=1` (la que va en OBS), `/overlay` (la misma
-página) y `/ws` (el websocket por donde viaja el versículo).
+Configuración. Si el puerto está ocupado o Windows lo tiene reservado (pasa con Hyper-V, WSL o
+Docker, y el rango reservado puede cambiar en cada arranque), la app prueba los diez siguientes
+y, si ninguno sirve, usa uno libre que le asigna el sistema; en todos los casos muestra el que
+quedó activo. Al cambiar el puerto el server viejo corta todas sus conexiones: el Chromium de
+OBS deja sockets abiertos sin usar que, si no, lo dejaban esperando para siempre. Rutas útiles:
+`/overlay.html?live=1` (la que va en OBS), `/overlay` (la misma página) y `/ws` (el websocket
+por donde viaja el versículo).
+
+### Si OBS se abre antes que la app
+
+La Browser Source carga la página del overlay **una sola vez**: cuando se crea, que es al abrir
+OBS o al autoconfigurar. Si en ese momento la app no está corriendo —lo normal después de
+prender la PC, cuando se abre OBS primero—, la carga falla, OBS deja la fuente en blanco
+transparente y no vuelve a intentar: la escena del versículo sale **negra** aunque la app se
+abra después. Con _Refrescar el navegador cuando la escena se active_ apagado tampoco se
+arreglaba al salir al aire, y volver a autoconfigurar no alcanzaba porque OBS ignora los
+settings que no cambian. La única salida era borrar la escena y crearla de nuevo con la app ya
+abierta.
+
+Ahora la app se encarga sola. Cada vez que se conecta a OBS:
+
+1. **Revisa la URL de la Browser Source.** Si no apunta a `localhost` o `127.0.0.1` en el puerto
+   donde está escuchando el overlay, le corrige ese origen y OBS recarga la página. El camino y
+   los parámetros (`&debug=1`, por ejemplo) se respetan.
+2. **Revisa que la página esté conectada.** Si a los 2 s ninguna página está conectada al
+   websocket del overlay, aprieta el _Actualizar_ de la Browser Source (`refreshnocache` por
+   obs-websocket) y vuelve a mirar a los 4, 8, 15 y 30 s. Son cinco recargas como mucho; después
+   espera al próximo evento.
+
+Lo mismo corre cuando la página se desconecta con OBS conectado y cuando el server del overlay
+cambia de puerto. Solo recarga si **no hay ninguna página conectada**, así que nunca interrumpe
+un versículo al aire: reconectar con OBS en medio del culto no toca el overlay.
+
+_Volver a crear la escena automáticamente_ también repara sin borrar nada: si la Browser Source
+existe pero no está en la escena la vuelve a agregar, si estaba oculta la muestra y si la página
+no está conectada la recarga.
 
 ## Estructura
 
@@ -327,7 +360,12 @@ Las que la tarea dejó abiertas o que el bundle de diseño no cubría:
 - **Puerto del overlay**: 4780 por defecto (4455 es de OBS), configurable en Configuración.
   Se agregó ese campo, que el diseño no tenía, porque la app lo necesita configurable. Si el
   puerto está ocupado la app prueba los diez siguientes y se queda con el primero libre, así
-  que abrir la app dos veces —o tener otra cosa en el 4780— no la rompe.
+  que tener otra cosa en el 4780 no la rompe.
+- **Una sola instancia.** La app instalada no se abre dos veces: el segundo doble clic trae al
+  frente la ventana que ya estaba. Con dos copias abiertas cada una levantaba su overlay en un
+  puerto distinto y OBS mostraba el de la que no se estaba usando. En `npm run dev` no se
+  aplica, porque electron-vite reinicia el proceso main matando el anterior y levantando el
+  nuevo en el mismo instante, y la segunda copia se cerraría sola.
 - **Ubicación de los datos**: `resources/bibles/`, con carga lazy por versión.
 - **La cola del culto** se llena con las referencias que el operador va resolviendo en la
   sesión y con el importador masivo: el diseño la muestra «precargada» pero no define cómo se
