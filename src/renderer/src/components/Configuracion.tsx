@@ -34,6 +34,7 @@ export default function Configuracion(props: Props): React.JSX.Element {
   const id = (name: string): string => `${base}-${name}`
   const [form, setForm] = useState({ ...settings.obs, port: String(settings.obs.port) })
   const [port, setPort] = useState(String(settings.overlayPort))
+  const [inputDraft, setInputDraft] = useState<string | null>(null)
   const [portError, setPortError] = useState(false)
   const [obsPortError, setObsPortError] = useState(false)
   const [tested, setTested] = useState(false)
@@ -183,8 +184,14 @@ export default function Configuracion(props: Props): React.JSX.Element {
               id={id('input')}
               type="text"
               spellCheck={false}
-              value={settings.inputName}
-              onChange={(event) => props.onSave({ inputName: event.target.value })}
+              value={inputDraft ?? settings.inputName}
+              onFocus={() => setInputDraft(settings.inputName)}
+              onChange={(event) => setInputDraft(event.target.value)}
+              onBlur={() => {
+                const name = (inputDraft ?? '').trim()
+                setInputDraft(null)
+                if (name && name !== settings.inputName) props.onSave({ inputName: name })
+              }}
             />
           </div>
           <div className="campo">

@@ -227,6 +227,12 @@
   }
 }
 
+@container barra (max-width: 420px) {
+  .wordmark-name {
+    display: none;
+  }
+}
+
 @container barra (max-width: 380px) {
   .barra-aire-ref {
     display: none;
@@ -387,6 +393,15 @@
     min-width: 0;
   }
   .accion-atajo {
+    display: none;
+  }
+}
+
+@container deck (max-width: 360px) {
+  .pasos-grupo:first-child {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .pasos-grupo:first-child .pasos-nombre {
     display: none;
   }
 }

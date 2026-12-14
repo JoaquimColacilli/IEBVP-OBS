@@ -62,8 +62,27 @@ function inputName(): string {
 }
 
 function describe(cause: unknown): string {
-  if (cause instanceof Error) return cause.message
-  return String(cause)
+  const message = cause instanceof Error ? cause.message : String(cause)
+  const code = Number((cause as { code?: unknown } | null)?.code)
+  const where = settings ? `${settings.host}:${settings.port}` : 'ese equipo'
+  if (code === 4009) {
+    return settings?.password
+      ? 'OBS rechazó la contraseña. Copiala de nuevo con «Mostrar información de conexión».'
+      : 'OBS pide contraseña. Copiala con «Mostrar información de conexión», en Herramientas → Configuración del servidor WebSocket.'
+  }
+  if (code === 4010)
+    return 'Esta versión de obs-websocket no es compatible. Usá OBS 28 o más nuevo.'
+  if (/ECONNREFUSED/.test(message)) {
+    return `OBS no responde en ${where}. Revisá que esté abierto y con el servidor WebSocket habilitado.`
+  }
+  if (/ENOTFOUND|EAI_AGAIN/.test(message)) {
+    return `No se encuentra el equipo «${settings?.host ?? ''}». Revisá el nombre o usá localhost.`
+  }
+  if (/ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/.test(message)) {
+    return `El equipo ${where} no contesta. Revisá que esté prendido y en la misma red.`
+  }
+  if (code === 1006 || !message) return 'Se cortó la conexión con OBS.'
+  return message
 }
 
 async function refresh(): Promise<void> {

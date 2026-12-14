@@ -7,7 +7,10 @@ const GLOBAL: [string[], string][] = [
   [['Esc'], 'Volver. Si estás en otro control, primero vuelve al buscador'],
   [['↑ ↓'], 'Anterior o siguiente de la cola'],
   [['Alt', '← →'], 'Versículo anterior o siguiente'],
-  [['Ctrl', 'F'], 'Ir al buscador']
+  [['Ctrl', 'F'], 'Ir al buscador'],
+  [['Ctrl', '+'], 'Agrandar la app'],
+  [['Ctrl', '−'], 'Achicar la app'],
+  [['Ctrl', '0'], 'Tamaño normal de la app']
 ]
 
 const QUEUE: [string[], string][] = [

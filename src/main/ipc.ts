@@ -11,7 +11,7 @@ import type {
 import { airState, blankAir, goBack, goLive, onAirState, previewAir, resetAir } from './air'
 import { defaultVersion, hasVersion, listBooks, listVersions } from './bible/library'
 import { search } from './bible/reference'
-import { getSettings, onSettings, setSettings } from './config'
+import { getSettings, onSettings, sanitize, sanitizeObs, setSettings } from './config'
 import {
   autoConfigure,
   connectObs,
@@ -57,7 +57,7 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
 
   ipcMain.handle('settings:set', async (_event, patch: Partial<Settings>) => {
     const before = getSettings()
-    const after = setSettings(patch)
+    const after = setSettings(sanitize(patch))
     if (after.overlayPort !== before.overlayPort && paths) {
       await startOverlayServer(paths, after.overlayPort)
     }
@@ -83,7 +83,9 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
 
   ipcMain.handle('obs:state', () => obsState())
   ipcMain.handle('obs:connect', (_event, patch?: Settings['obs']) => {
-    const settings = patch ? setSettings({ obs: patch }) : getSettings()
+    const settings = patch
+      ? setSettings({ obs: { ...getSettings().obs, ...sanitizeObs(patch) } })
+      : getSettings()
     return connectObs(settings.obs)
   })
   ipcMain.handle('obs:reloadOverlay', () => reloadOverlay())

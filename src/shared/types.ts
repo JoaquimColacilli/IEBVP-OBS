@@ -2,6 +2,8 @@ export type ObsStatus = 'desconectado' | 'conectando' | 'conectado'
 
 export type ReturnMode = 'anterior' | 'fija'
 
+export const ZOOM_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
+
 export type Fit = 's' | 'm' | 'l' | 'xl'
 
 export interface VersionInfo {
@@ -75,6 +77,7 @@ export interface Settings {
   version: string
   overlayPort: number
   wizardDone: boolean
+  zoom: number
 }
 
 export interface ObsState {

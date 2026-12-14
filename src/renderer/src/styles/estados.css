@@ -42,3 +42,122 @@
     opacity: 0.3;
   }
 }
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  .faro,
+  .punto {
+    background: none;
+    border: 4px solid;
+  }
+
+  .barra-obs[data-estado='espera'] .punto {
+    border-width: 2px;
+  }
+
+  .app[data-live]::after {
+    border-color: Highlight;
+  }
+
+  .al-aire[data-live],
+  .al-aire[data-live]:disabled,
+  .barra-aire,
+  .fila-marca.is-aire,
+  .monitor[data-estado='aire'] .monitor-tag,
+  .monitor[data-estado='oculto'] .monitor-tag {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .al-aire[data-live] .accion-sub {
+    color: HighlightText;
+  }
+
+  .monitor-pantalla {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+
+  .monitor[data-estado='aire'] .monitor-pantalla,
+  .monitor[data-estado='oculto'] .monitor-pantalla {
+    outline: 3px solid Highlight;
+  }
+
+  .monitor[data-estado='pendiente'] .monitor-pantalla,
+  .monitor[data-estado='bloqueado'] .monitor-pantalla {
+    outline: 2px dashed CanvasText;
+  }
+
+  .monitor-error {
+    forced-color-adjust: auto;
+  }
+
+  .fila[data-elegida] {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+
+  .fila[data-aire] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .fila[data-destino='arriba'] {
+    border-top: 2px solid Highlight;
+  }
+
+  .fila[data-destino='abajo'] {
+    border-bottom: 2px solid Highlight;
+  }
+
+  .combo-opcion[aria-selected='true'],
+  .libros-num[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .libros-num[data-marcado] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .interruptor input {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: ButtonFace;
+  }
+
+  .interruptor input::before {
+    background: ButtonText;
+  }
+
+  .interruptor input:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .interruptor input:checked::before {
+    background: HighlightText;
+  }
+
+  .opcion:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .guia[data-estado='actual'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .pastilla::before {
+    background: none;
+    border: 4px solid;
+  }
+}

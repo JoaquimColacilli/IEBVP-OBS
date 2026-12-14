@@ -12,6 +12,7 @@ import { startOverlayServer, stopOverlayServer, type OverlayPaths } from './over
 import { resourcePath } from './resources'
 import { startUpdater } from './updater'
 import { NORMAL_MIN } from './window'
+import { watchZoom } from './zoom'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -26,9 +27,12 @@ function createWindow(): void {
     ...(process.platform === 'darwin' ? {} : { icon }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: false,
+      zoomFactor: getSettings().zoom
     }
   })
+
+  watchZoom(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
