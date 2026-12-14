@@ -11,6 +11,7 @@ import { startLook } from './look'
 import { connectObs } from './obs/service'
 import { startOverlayServer, stopOverlayServer, type OverlayPaths } from './overlay/server'
 import { resourcePath } from './resources'
+import { paperColor, startTheme } from './theme'
 import { startUpdater } from './updater'
 import { NORMAL_MIN, initialBounds, rememberBounds, titleBarFor } from './window'
 import { watchZoom } from './zoom'
@@ -25,7 +26,7 @@ function createWindow(): void {
     titleBarStyle: 'hidden',
     titleBarOverlay: titleBarFor(getSettings().zoom),
     autoHideMenuBar: true,
-    backgroundColor: '#F6F2E9',
+    backgroundColor: paperColor(),
     ...(process.platform === 'darwin' ? {} : { icon }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -86,6 +87,7 @@ async function start(): Promise<void> {
 
   registerIpc(paths)
   startLook()
+  startTheme()
 
   const settings = getSettings()
   await startOverlayServer(paths, settings.overlayPort)

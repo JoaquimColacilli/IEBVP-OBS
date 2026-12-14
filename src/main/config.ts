@@ -12,7 +12,8 @@ export const DEFAULT_SETTINGS: Settings = {
   overlayPort: 4780,
   wizardDone: false,
   zoom: 1,
-  apariencia: APARIENCIA_INICIAL
+  apariencia: APARIENCIA_INICIAL,
+  tema: 'claro'
 }
 
 const store = new Store<Settings>({ name: 'ajustes', defaults: DEFAULT_SETTINGS })
@@ -53,6 +54,9 @@ function cleanFields(input: Record<string, unknown>, apariencia: Apariencia): Pa
   if (isPort(input.overlayPort, 1024)) clean.overlayPort = input.overlayPort
   if (typeof input.wizardDone === 'boolean') clean.wizardDone = input.wizardDone
   if (typeof input.zoom === 'number' && ZOOM_STEPS.includes(input.zoom)) clean.zoom = input.zoom
+  if (input.tema === 'claro' || input.tema === 'oscuro' || input.tema === 'sistema') {
+    clean.tema = input.tema
+  }
   if ('apariencia' in input) clean.apariencia = normalizarApariencia(input.apariencia, apariencia)
   return clean
 }

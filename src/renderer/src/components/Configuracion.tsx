@@ -5,6 +5,7 @@ import type {
   OverlayState,
   Passage,
   Settings,
+  Tema,
   UpdateState,
   VersionInfo
 } from '@shared/types'
@@ -29,6 +30,12 @@ interface Props {
   onCapturar: () => Promise<string | null>
   onBack: () => void
 }
+
+const TEMAS: { valor: Tema; nombre: string; detalle: string }[] = [
+  { valor: 'claro', nombre: 'Claro', detalle: 'Fondo de papel, como siempre.' },
+  { valor: 'oscuro', nombre: 'Oscuro', detalle: 'Encandila menos en una cabina con poca luz.' },
+  { valor: 'sistema', nombre: 'Como Windows', detalle: 'Sigue el modo claro u oscuro de Windows.' }
+]
 
 function validPort(value: string): number | null {
   const parsed = Number(value)
@@ -345,6 +352,30 @@ export default function Configuracion(props: Props): React.JSX.Element {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="tarjeta" aria-labelledby={id('tema')}>
+        <h2 id={id('tema')}>Tema de la consola</h2>
+        <fieldset className="opciones">
+          <legend className="tarjeta-ayuda">
+            Cambia los colores de esta ventana. El versículo en el stream se ve igual.
+          </legend>
+          {TEMAS.map((tema) => (
+            <label className="opcion" key={tema.valor}>
+              <input
+                type="radio"
+                name={id('tema-opcion')}
+                value={tema.valor}
+                checked={settings.tema === tema.valor}
+                onChange={() => props.onSave({ tema: tema.valor })}
+              />
+              <span>
+                <span className="opcion-titulo">{tema.nombre}</span>
+                <span className="opcion-detalle">{tema.detalle}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
       </section>
 
       <p className="doc-pie">

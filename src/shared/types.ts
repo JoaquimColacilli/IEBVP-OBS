@@ -2,6 +2,8 @@ export type ObsStatus = 'desconectado' | 'conectando' | 'conectado'
 
 export type ReturnMode = 'anterior' | 'fija'
 
+export type Tema = 'claro' | 'oscuro' | 'sistema'
+
 export const ZOOM_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 
 export type Fit = 's' | 'm' | 'l' | 'xl'
@@ -109,6 +111,7 @@ export interface Settings {
   wizardDone: boolean
   zoom: number
   apariencia: Apariencia
+  tema: Tema
 }
 
 export interface ObsState {

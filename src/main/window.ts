@@ -1,4 +1,4 @@
-import { screen, type BrowserWindow } from 'electron'
+import { nativeTheme, screen, type BrowserWindow } from 'electron'
 import Store from 'electron-store'
 
 export const NORMAL_MIN = { width: 360, height: 240 }
@@ -7,7 +7,10 @@ export const COMPACT_MIN = { width: 320, height: 190 }
 export const COMPACT_SIZE = { width: 420, height: 264 }
 
 const BARRA_ALTO = 40
-const BARRA_COLORES = { color: 'rgba(255, 253, 249, 0)', symbolColor: '#564C40' }
+const BARRA_COLORES = {
+  claro: { color: 'rgba(255, 253, 249, 0)', symbolColor: '#564C40' },
+  oscuro: { color: 'rgba(36, 32, 27, 0)', symbolColor: '#CBC1B0' }
+}
 
 interface Ventana {
   x: number
@@ -29,7 +32,8 @@ const store = new Store<{ ventana: Ventana | null }>({
 const previous = new WeakMap<BrowserWindow, Electron.Rectangle>()
 
 export function titleBarFor(zoom: number): Electron.TitleBarOverlayOptions {
-  return { ...BARRA_COLORES, height: Math.floor((BARRA_ALTO - 1) * zoom) }
+  const colores = nativeTheme.shouldUseDarkColors ? BARRA_COLORES.oscuro : BARRA_COLORES.claro
+  return { ...colores, height: Math.floor((BARRA_ALTO - 1) * zoom) }
 }
 
 function isVentana(value: unknown): value is Ventana {

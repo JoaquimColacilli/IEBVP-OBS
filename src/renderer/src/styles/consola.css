@@ -688,17 +688,17 @@
 }
 
 .al-aire {
-  border-color: var(--tinta);
-  background: var(--tinta);
-  color: var(--papel);
+  border-color: var(--fuerte);
+  background: var(--fuerte);
+  color: var(--sobre-fuerte);
 }
 
 .al-aire .accion-sub {
-  color: var(--sobre-tinta-2);
+  color: var(--sobre-fuerte-2);
 }
 
 .al-aire:hover:not(:disabled) {
-  background: var(--tinta-2);
+  background: var(--fuerte-hover);
 }
 
 .al-aire:disabled {
@@ -738,17 +738,17 @@
 }
 
 .volver[data-live] {
-  border-color: var(--tinta);
-  background: var(--tinta);
-  color: var(--papel);
+  border-color: var(--fuerte);
+  background: var(--fuerte);
+  color: var(--sobre-fuerte);
 }
 
 .volver[data-live] .accion-sub {
-  color: var(--sobre-tinta-2);
+  color: var(--sobre-fuerte-2);
 }
 
 .volver[data-live]:hover {
-  background: var(--tinta-2);
+  background: var(--fuerte-hover);
 }
 
 .volver:disabled {

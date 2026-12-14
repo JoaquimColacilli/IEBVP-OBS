@@ -493,7 +493,7 @@
   width: 100%;
   min-height: var(--objetivo);
   margin: 0;
-  accent-color: var(--arcilla-hondo);
+  accent-color: var(--arcilla-texto);
 }
 
 .opciones-par {

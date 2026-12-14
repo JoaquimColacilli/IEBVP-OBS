@@ -180,7 +180,7 @@
 .libros-num[data-marcado] {
   border-color: var(--arcilla);
   background: var(--arcilla-suave);
-  color: var(--arcilla-hondo);
+  color: var(--arcilla-texto);
 }
 
 .libros-num[aria-pressed='true'] {

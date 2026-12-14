@@ -1,42 +1,47 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
   --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-serif: 'Spectral', Georgia, 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', Consolas, 'Courier New', monospace;
 
-  --papel: #f6f2e9;
-  --superficie: #fffdf9;
-  --hundido: #f0eadd;
-  --tinta: #241f19;
-  --tinta-2: #564c40;
-  --tinta-3: #73685a;
-  --linea: #e4dbcb;
-  --linea-fuerte: #cfc4af;
-  --borde-control: #948b7b;
+  --papel: light-dark(#f6f2e9, #1b1814);
+  --superficie: light-dark(#fffdf9, #24201b);
+  --hundido: light-dark(#f0eadd, #2e2923);
+  --tinta: light-dark(#241f19, #f2ece1);
+  --tinta-2: light-dark(#564c40, #cbc1b0);
+  --tinta-3: light-dark(#73685a, #a3988a);
+  --linea: light-dark(#e4dbcb, #39332b);
+  --linea-fuerte: light-dark(#cfc4af, #4f473c);
+  --borde-control: light-dark(#948b7b, #857b6b);
   --sobre-color: #ffffff;
-  --sobre-tinta-2: #d9cfbf;
+
+  --fuerte: light-dark(#241f19, #ece4d5);
+  --fuerte-hover: light-dark(#564c40, #d3c8b5);
+  --sobre-fuerte: light-dark(#f6f2e9, #1b1814);
+  --sobre-fuerte-2: light-dark(#d9cfbf, #51483b);
 
   --arcilla: #a06a4a;
   --arcilla-hondo: #8b5a3c;
-  --arcilla-suave: #f5e8dd;
-  --arcilla-linea: #e3cdb9;
+  --arcilla-texto: light-dark(#8b5a3c, #dba57f);
+  --arcilla-suave: light-dark(#f5e8dd, #3a2a20);
+  --arcilla-linea: light-dark(#e3cdb9, #5a4232);
 
-  --salvia: #587155;
-  --salvia-suave: #e7eee3;
-  --salvia-linea: #cbd9c4;
+  --salvia: light-dark(#587155, #9fc29a);
+  --salvia-suave: light-dark(#e7eee3, #22301f);
+  --salvia-linea: light-dark(#cbd9c4, #3d5238);
 
-  --ambar: #8f631e;
-  --ambar-suave: #f7ecd8;
-  --ambar-linea: #e6d2ae;
+  --ambar: light-dark(#8f631e, #e0ae5f);
+  --ambar-suave: light-dark(#f7ecd8, #382c1a);
+  --ambar-linea: light-dark(#e6d2ae, #5c4824);
 
   --aire: #c33a2e;
   --aire-hondo: #9e2a20;
-  --aire-suave: #fbe7e3;
-  --aire-linea: #efc4bd;
+  --aire-suave: light-dark(#fbe7e3, #3d1f1b);
+  --aire-linea: light-dark(#efc4bd, #6b3029);
 
-  --foco: #8b5a3c;
-  --velo: rgb(36 31 25 / 0.38);
+  --foco: light-dark(#8b5a3c, #dba57f);
+  --velo: light-dark(rgb(36 31 25 / 0.38), rgb(0 0 0 / 0.55));
   --camara-luz: #756c60;
   --camara-sombra: #2a2621;
 
@@ -63,9 +68,9 @@
   --r-3: 10px;
   --r-pill: 999px;
 
-  --sombra-1: 0 1px 2px rgb(36 31 25 / 0.06);
-  --sombra-2: 0 4px 14px rgb(36 31 25 / 0.08);
-  --sombra-flotante: 0 14px 36px rgb(36 31 25 / 0.2);
+  --sombra-1: 0 1px 2px light-dark(rgb(36 31 25 / 0.06), rgb(0 0 0 / 0.35));
+  --sombra-2: 0 4px 14px light-dark(rgb(36 31 25 / 0.08), rgb(0 0 0 / 0.4));
+  --sombra-flotante: 0 14px 36px light-dark(rgb(36 31 25 / 0.2), rgb(0 0 0 / 0.55));
 
   --barra-h: 40px;
   --objetivo: 24px;
