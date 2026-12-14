@@ -27,9 +27,19 @@
   --ov-fs-credit: 20px;
   --ov-caps: 0.18em;
 
+  --ov-band-pad-top: 36px;
+  --ov-band-pad-x: 120px;
+  --ov-band-pad-bottom: 112px;
+  --ov-band-gap: 16px;
+  --ov-band-fs: 64px;
+  --ov-band-fs-xl: 52px;
+  --ov-band-lh: 1.24;
+  --ov-band-credit-b: 48px;
+
   --ov-in-dur: 420ms;
   --ov-out-dur: 280ms;
   --ov-stagger: 80ms;
+  --ov-look-dur: 400ms;
   --ov-rise: 14px;
   --ov-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ov-ease-in: cubic-bezier(0.4, 0, 0.7, 0.2);

@@ -7,6 +7,7 @@
   overflow: hidden;
   display: grid;
   place-items: center;
+  transition: background-color var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov::after {
   content: '';
@@ -15,6 +16,7 @@
   background: radial-gradient(120% 78% at 50% 4%, #ffffff 0%, rgba(255, 255, 255, 0) 64%);
   opacity: var(--ov-glow);
   pointer-events: none;
+  transition: opacity var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov-inner {
   position: relative;
@@ -29,7 +31,8 @@
   will-change: opacity, transform;
   transition:
     opacity var(--ov-in-dur) var(--ov-ease-out),
-    transform var(--ov-in-dur) var(--ov-ease-out);
+    transform var(--ov-in-dur) var(--ov-ease-out),
+    background-color var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov.is-visible .ov-inner {
   opacity: 1;
@@ -47,6 +50,7 @@
   line-height: var(--ov-lh);
   letter-spacing: -0.004em;
   text-wrap: pretty;
+  transition: color var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov[data-fit='s'] .ov-verse {
   font-size: var(--ov-fs-s);
@@ -65,6 +69,7 @@
   letter-spacing: 0.04em;
   color: var(--ov-ink-soft);
   margin-right: 0.3em;
+  transition: color var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov-meta {
   display: flex;
@@ -92,16 +97,19 @@
 .ov-ref {
   font-weight: 600;
   color: var(--ov-ink);
+  transition: color var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov-ver {
   font-weight: 500;
   color: var(--ov-ink-soft);
+  transition: color var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov-sep {
   width: var(--ov-sep);
   height: var(--ov-sep);
   transform: rotate(45deg);
   background: var(--ov-line);
+  transition: background-color var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov-credit {
   position: absolute;
@@ -117,7 +125,9 @@
   color: var(--ov-ink-muted);
   opacity: 0;
   will-change: opacity;
-  transition: opacity var(--ov-in-dur) var(--ov-ease-out) var(--ov-stagger);
+  transition:
+    opacity var(--ov-in-dur) var(--ov-ease-out) var(--ov-stagger),
+    color var(--ov-look-dur) var(--ov-ease-out);
 }
 .ov.is-visible .ov-credit {
   opacity: 1;
@@ -125,4 +135,38 @@
 .ov.is-leaving .ov-credit {
   transition-duration: var(--ov-out-dur);
   transition-delay: 0ms;
+}
+.ov.is-instant,
+.ov.is-instant::after,
+.ov.is-instant * {
+  transition-property: none;
+}
+.ov[data-comp='franja'] {
+  background: transparent;
+  align-items: end;
+  justify-items: stretch;
+}
+.ov[data-comp='franja'] .ov-inner {
+  width: auto;
+  padding: var(--ov-band-pad-top) var(--ov-band-pad-x) var(--ov-band-pad-bottom);
+  gap: var(--ov-band-gap);
+  background: var(--ov-bg);
+  text-align: left;
+}
+.ov[data-comp='franja'] .ov-verse {
+  font-size: var(--ov-band-fs);
+  line-height: var(--ov-band-lh);
+}
+.ov[data-comp='franja'][data-fit='xl'] .ov-verse {
+  font-size: var(--ov-band-fs-xl);
+}
+.ov[data-comp='franja'] .ov-meta {
+  order: -1;
+  justify-content: flex-start;
+}
+.ov[data-comp='franja'] .ov-credit {
+  left: var(--ov-band-pad-x);
+  right: var(--ov-band-pad-x);
+  bottom: var(--ov-band-credit-b);
+  text-align: right;
 }

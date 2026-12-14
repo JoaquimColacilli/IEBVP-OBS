@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import express from 'express'
 import { WebSocketServer, type WebSocket } from 'ws'
-import type { OverlayMessage, OverlayState, Passage } from '@shared/types'
+import type { Look, OverlayMessage, OverlayState, Passage } from '@shared/types'
 
 const HOST = '127.0.0.1'
 const PORT_ATTEMPTS = 10
@@ -32,6 +32,7 @@ let error: string | null = null
 let staged: Passage | null = null
 let shown: Passage | null = null
 let visible = false
+let look: Look | null = null
 let build = ''
 const clients = new Map<WebSocket, Client>()
 
@@ -69,6 +70,15 @@ function page(dir: string): string {
   return html.replace('<html lang="es">', `<html lang="es" data-build="${build}">`)
 }
 
+function withLook(html: string): string {
+  if (!look) return html
+  const style = Object.entries(look.vars)
+    .filter(([name]) => /^--ov-[a-z-]+$/.test(name))
+    .map(([name, value]) => `${name}: ${String(value).replace(/[^#0-9a-zA-Z., ()-]/g, '')}`)
+    .join('; ')
+  return html.replace('data-comp="pantalla"', `data-comp="${look.comp}" style="${style}"`)
+}
+
 export function onOverlayState(listener: (state: OverlayState) => void): void {
   listeners.add(listener)
 }
@@ -97,7 +107,7 @@ function serve(current: OverlayPaths): Built {
   app.disable('x-powered-by')
   app.get([...PAGE], (_request, response) => {
     response.set('Cache-Control', 'no-store')
-    response.type('html').send(html)
+    response.type('html').send(withLook(html))
   })
   app.use('/fonts', express.static(current.fontsDir))
   app.use(express.static(current.overlayDir))
@@ -130,7 +140,8 @@ function serve(current: OverlayPaths): Built {
         type: 'estado',
         passage: visible ? shown : staged,
         staged,
-        visible
+        visible,
+        look: look ?? undefined
       } satisfies OverlayMessage)
     )
     socket.on('close', () => {
@@ -223,8 +234,14 @@ function same(one: Passage | null, other: Passage): boolean {
     one !== null &&
     one.reference === other.reference &&
     one.version === other.version &&
-    one.html === other.html
+    one.html === other.html &&
+    one.fit === other.fit
   )
+}
+
+export function setOverlayLook(next: Look): void {
+  look = next
+  send({ type: 'apariencia', look: next })
 }
 
 export function setOverlayContent(passage: Passage): boolean {

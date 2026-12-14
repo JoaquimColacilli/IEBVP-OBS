@@ -155,8 +155,32 @@
     if (key(message.staged) !== key(message.passage)) stage(message.staged)
   }
 
+  function applyLook(look) {
+    if (!look || typeof look !== 'object') return
+    var animate = phase !== 'hidden' && !document.hidden
+    if (!animate) ov.classList.add('is-instant')
+    if (look.comp === 'pantalla' || look.comp === 'velo' || look.comp === 'franja') {
+      ov.setAttribute('data-comp', look.comp)
+    }
+    var vars = look.vars || {}
+    for (var name in vars) {
+      if (Object.prototype.hasOwnProperty.call(vars, name) && name.indexOf('--ov-') === 0) {
+        ov.style.setProperty(name, String(vars[name]))
+      }
+    }
+    if (!animate) {
+      void ov.offsetWidth
+      ov.classList.remove('is-instant')
+    }
+    log('apariencia ' + look.comp + (animate ? ' con fundido' : ' al instante'))
+  }
+
   function apply(message) {
-    if (message.type === 'estado') sync(message)
+    if (message.type === 'estado') {
+      applyLook(message.look)
+      sync(message)
+    }
+    if (message.type === 'apariencia') applyLook(message.look)
     if (message.type === 'contenido') stage(message.passage)
     if (message.type === 'mostrar') show()
     if (message.type === 'ocultar') hide()
