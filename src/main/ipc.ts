@@ -135,20 +135,8 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
     installUpdate(BrowserWindow.fromWebContents(event.sender))
   )
 
-  ipcMain.handle('window:minimize', (event) => {
-    BrowserWindow.fromWebContents(event.sender)?.minimize()
-  })
-  ipcMain.handle('window:maximize', (event) => {
-    const window = BrowserWindow.fromWebContents(event.sender)
-    if (!window) return
-    if (window.isMaximized()) window.unmaximize()
-    else window.maximize()
-  })
   ipcMain.handle('window:compact', (event, on: boolean) => {
     const window = BrowserWindow.fromWebContents(event.sender)
     if (window) setCompact(window, on)
-  })
-  ipcMain.handle('window:close', (event) => {
-    BrowserWindow.fromWebContents(event.sender)?.close()
   })
 }

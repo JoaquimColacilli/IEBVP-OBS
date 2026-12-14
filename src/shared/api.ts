@@ -64,9 +64,6 @@ export interface VersiculosApi {
   }
   window: {
     compact(on: boolean): Promise<void>
-    minimize(): Promise<void>
-    maximize(): Promise<void>
-    close(): Promise<void>
   }
   onObsState(listener: (state: ObsState) => void): Unsubscribe
   onAirState(listener: (state: AirState) => void): Unsubscribe

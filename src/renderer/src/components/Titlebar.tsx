@@ -68,34 +68,6 @@ export default function Titlebar(props: Props): React.JSX.Element {
           <span className="barra-largo">Compacta</span>
         </button>
       )}
-      <div className="ventana">
-        <button
-          className="ventana-boton"
-          type="button"
-          aria-label="Minimizar"
-          onClick={() => void window.versiculos.window.minimize()}
-        >
-          <Icono name="minimizar" />
-        </button>
-        {!compact && (
-          <button
-            className="ventana-boton"
-            type="button"
-            aria-label="Maximizar"
-            onClick={() => void window.versiculos.window.maximize()}
-          >
-            <Icono name="maximizar" />
-          </button>
-        )}
-        <button
-          className="ventana-boton is-cerrar"
-          type="button"
-          aria-label="Cerrar"
-          onClick={() => void window.versiculos.window.close()}
-        >
-          <Icono name="cerrar" />
-        </button>
-      </div>
     </header>
   )
 }

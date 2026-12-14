@@ -11,9 +11,7 @@ const PATHS = {
   engranaje:
     'M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8ZM6.9 1.5h2.2l.4 1.8 1.2.7 1.8-.6 1.1 1.9-1.4 1.2v1.4l1.4 1.2-1.1 1.9-1.8-.6-1.2.7-.4 1.8H6.9l-.4-1.8-1.2-.7-1.8.6-1.1-1.9 1.4-1.2V7.3L2.4 6.1l1.1-1.9 1.8.6 1.2-.7Z',
   compacta: 'M2.5 4.5h11v7h-11Zm4 4h5v1.5h-5Z',
-  ampliar: 'M2.5 3.5h11v9h-11Zm2 2h7v5h-7Z',
-  minimizar: 'M3.5 8.5h9',
-  maximizar: 'M3.5 3.5h9v9h-9Z'
+  ampliar: 'M2.5 3.5h11v9h-11Zm2 2h7v5h-7Z'
 } as const
 
 export type IconoNombre = keyof typeof PATHS

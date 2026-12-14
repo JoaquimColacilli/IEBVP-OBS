@@ -21,7 +21,8 @@
   display: flex;
   align-items: center;
   gap: var(--e-3);
-  padding-inline-start: var(--e-4);
+  padding-inline: var(--e-4)
+    max(var(--e-3), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
   border-bottom: 1px solid var(--linea);
   background: var(--superficie);
   app-region: drag;
@@ -156,32 +157,7 @@
   font-weight: 600;
 }
 
-.ventana {
-  flex: none;
-  align-self: stretch;
-  display: flex;
-}
-
-.ventana-boton {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  border: 0;
-  background: transparent;
-  color: var(--tinta-2);
-}
-
-.ventana-boton:hover {
-  background: var(--hundido);
-  color: var(--tinta);
-}
-
-.ventana-boton.is-cerrar:hover {
-  background: var(--tinta);
-  color: var(--papel);
-}
-
-@container barra (max-width: 760px) {
+@container barra (max-width: 624px) {
   .barra-boton .barra-largo {
     display: none;
   }
@@ -194,7 +170,7 @@
   }
 }
 
-@container barra (max-width: 640px) {
+@container barra (max-width: 504px) {
   .wordmark-tag {
     display: none;
   }
@@ -206,7 +182,7 @@
   }
 }
 
-@container barra (max-width: 560px) {
+@container barra (max-width: 424px) {
   .barra:has(.barra-aire) .wordmark-name,
   .barra:has(.barra-aire) .barra-obs .barra-corto {
     display: none;
@@ -221,19 +197,19 @@
   }
 }
 
-@container barra (max-width: 480px) {
+@container barra (max-width: 344px) {
   .barra:has(.barra-aire) .wordmark {
     display: none;
   }
 }
 
-@container barra (max-width: 420px) {
+@container barra (max-width: 284px) {
   .wordmark-name {
     display: none;
   }
 }
 
-@container barra (max-width: 380px) {
+@container barra (max-width: 244px) {
   .barra-aire-ref {
     display: none;
   }

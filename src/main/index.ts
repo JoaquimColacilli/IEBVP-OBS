@@ -12,17 +12,17 @@ import { connectObs } from './obs/service'
 import { startOverlayServer, stopOverlayServer, type OverlayPaths } from './overlay/server'
 import { resourcePath } from './resources'
 import { startUpdater } from './updater'
-import { NORMAL_MIN } from './window'
+import { NORMAL_MIN, NORMAL_SIZE, titleBarFor } from './window'
 import { watchZoom } from './zoom'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
-    width: 1100,
-    height: 720,
+    ...NORMAL_SIZE,
     minWidth: NORMAL_MIN.width,
     minHeight: NORMAL_MIN.height,
     show: false,
-    frame: false,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBarFor(getSettings().zoom),
     autoHideMenuBar: true,
     backgroundColor: '#F6F2E9',
     ...(process.platform === 'darwin' ? {} : { icon }),
