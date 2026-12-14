@@ -202,6 +202,105 @@
   border-top: 1px solid var(--linea);
 }
 
+.novedades {
+  width: min(34rem, 100vw - 1.5rem);
+  max-width: none;
+  max-height: calc(100vh - 1.5rem);
+  padding: 0;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--r-3);
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: var(--sombra-flotante);
+  overscroll-behavior: contain;
+}
+
+.novedades[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.novedades::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--velo);
+}
+
+.novedades form {
+  display: contents;
+}
+
+.novedades-cabecera {
+  flex: none;
+  display: grid;
+  justify-items: start;
+  gap: var(--e-2);
+  padding: var(--e-5) var(--e-5) var(--e-4);
+  border-bottom: 1px solid var(--linea);
+  color: var(--tinta-2);
+  font-size: var(--t-3);
+}
+
+.novedades-cabecera .insignia {
+  border-color: var(--linea-fuerte);
+  background: var(--hundido);
+  color: var(--tinta-2);
+}
+
+.novedades-cabecera h1 {
+  margin-top: var(--e-2);
+  color: var(--tinta);
+  font-family: var(--font-serif);
+  font-size: var(--t-6);
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.novedades-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--e-5) var(--e-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-size: var(--t-3);
+}
+
+.novedades h2 {
+  margin: var(--e-5) 0 var(--e-3);
+  color: var(--tinta-2);
+  font-size: var(--t-1);
+  font-weight: 600;
+  letter-spacing: var(--mayus);
+  text-transform: uppercase;
+}
+
+.novedades-lista {
+  display: grid;
+  gap: var(--e-3);
+  color: var(--tinta-2);
+  line-height: 1.45;
+}
+
+.novedades-lista strong {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.novedades-nota {
+  margin-top: var(--e-5);
+  color: var(--tinta-2);
+}
+
+.novedades-pie {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--e-4) var(--e-5);
+  border-top: 1px solid var(--linea);
+}
+
 .atajos {
   position-area: block-start span-inline-start;
   position-try-fallbacks: flip-block, flip-inline;

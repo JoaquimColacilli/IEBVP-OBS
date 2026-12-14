@@ -122,6 +122,7 @@ export interface Settings {
   zoom: number
   apariencia: Apariencia
   tema: Tema
+  novedades: string
 }
 
 export interface ObsState {

@@ -18,6 +18,7 @@ import { sameReference } from '@shared/passage'
 import type { HistoryEntry, ImportReport } from './components/Cola'
 import Configuracion from './components/Configuracion'
 import Consola from './components/Consola'
+import Novedades, { NOVEDADES } from './components/Novedades'
 import Titlebar from './components/Titlebar'
 import Wizard from './components/Wizard'
 import { partReferences, planFor, prepared } from './lib/fit'
@@ -607,7 +608,7 @@ export default function App(): React.JSX.Element | null {
           elapsed={elapsed}
           onInstall={install}
           onSettings={() => {
-            save({ wizardDone: true })
+            save({ wizardDone: true, novedades: NOVEDADES })
             setShowConfig(true)
           }}
         />
@@ -618,7 +619,7 @@ export default function App(): React.JSX.Element | null {
           onSave={save}
           onTest={test}
           onAutoconfigure={autoconfigure}
-          onFinish={() => save({ wizardDone: true })}
+          onFinish={() => save({ wizardDone: true, novedades: NOVEDADES })}
         />
       </div>
     )
@@ -715,6 +716,14 @@ export default function App(): React.JSX.Element | null {
           onDiscard={discardSaved}
           onReloadOverlay={reloadOverlay}
           onSettings={() => setShowConfig(true)}
+        />
+      )}
+      {settings.novedades !== NOVEDADES && (
+        <Novedades
+          onClose={() => {
+            save({ novedades: NOVEDADES })
+            focusSearch()
+          }}
         />
       )}
     </div>

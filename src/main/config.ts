@@ -13,7 +13,8 @@ export const DEFAULT_SETTINGS: Settings = {
   wizardDone: false,
   zoom: 1,
   apariencia: APARIENCIA_INICIAL,
-  tema: 'claro'
+  tema: 'claro',
+  novedades: ''
 }
 
 const store = new Store<Settings>({
@@ -61,6 +62,7 @@ function cleanFields(input: Record<string, unknown>, apariencia: Apariencia): Pa
   if (input.tema === 'claro' || input.tema === 'oscuro' || input.tema === 'sistema') {
     clean.tema = input.tema
   }
+  if (isText(input.novedades, 20)) clean.novedades = input.novedades
   if ('apariencia' in input) clean.apariencia = normalizarApariencia(input.apariencia, apariencia)
   return clean
 }
