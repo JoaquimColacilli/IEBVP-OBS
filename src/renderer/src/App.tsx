@@ -7,6 +7,7 @@ import type {
   ObsState,
   OverlayState,
   Passage,
+  SavedQueue,
   SearchResult,
   Settings,
   UpdateState,
@@ -81,6 +82,9 @@ export default function App(): React.JSX.Element | null {
   const [result, setResult] = useState<SearchResult | null>(null)
   const [queue, setQueue] = useState<Passage[]>([])
   const [history, setHistory] = useState<HistoryEntry[]>([])
+  const [guardada, setGuardada] = useState<SavedQueue | null>(null)
+  const [perdidas, setPerdidas] = useState<string[]>([])
+  const [avisoCola, setAvisoCola] = useState('')
   const [selected, setSelected] = useState(-1)
   const [showConfig, setShowConfig] = useState(false)
   const [compact, setCompact] = useState(false)
@@ -89,6 +93,7 @@ export default function App(): React.JSX.Element | null {
 
   const inputRef = useRef<HTMLInputElement>(null)
   const queueRef = useRef<Passage[]>([])
+  const savedQueueRef = useRef(queue)
   const booksRef = useRef<BookInfo[]>([])
   const shownRef = useRef<Passage | null>(null)
   const canEmitRef = useRef(false)
@@ -98,6 +103,12 @@ export default function App(): React.JSX.Element | null {
 
   useEffect(() => {
     queueRef.current = queue
+  }, [queue])
+
+  useEffect(() => {
+    if (savedQueueRef.current === queue) return
+    savedQueueRef.current = queue
+    window.versiculos.queue.save(queue.map(({ reference, version }) => ({ reference, version })))
   }, [queue])
 
   useEffect(() => {
@@ -142,6 +153,7 @@ export default function App(): React.JSX.Element | null {
         setAppearance(look)
       }
     )
+    void api.queue.saved().then(setGuardada)
     const off = [
       api.onObsState(setObs),
       api.onAirState(setAir),
@@ -456,6 +468,45 @@ export default function App(): React.JSX.Element | null {
     [bibleVersion]
   )
 
+  const restoreQueue = useCallback(async () => {
+    const saved = guardada
+    if (!saved) return
+    setGuardada(null)
+    const found = await Promise.all(
+      saved.items.map((item) => window.versiculos.bible.search(item.reference, item.version))
+    )
+    const next = [...queueRef.current]
+    const missing: string[] = []
+    found.forEach((item, position) => {
+      if (!item.ok) {
+        missing.push(saved.items[position].reference)
+        return
+      }
+      if (!next.some((passage) => sameReference(passage, item.passage))) next.push(item.passage)
+    })
+    setQueue(next)
+    setPerdidas(missing)
+    const total = saved.items.length
+    const done = total - missing.length
+    setAvisoCola(
+      missing.length
+        ? `Se restauraron ${done} de ${total} citas.`
+        : `Cola restaurada: ${total === 1 ? '1 cita' : `${total} citas`}.`
+    )
+    focusSearch(false)
+  }, [focusSearch, guardada])
+
+  const discardSaved = useCallback(() => {
+    if (guardada) {
+      setGuardada(null)
+      window.versiculos.queue.save(
+        queueRef.current.map(({ reference, version }) => ({ reference, version }))
+      )
+    }
+    setPerdidas([])
+    focusSearch(false)
+  }, [focusSearch, guardada])
+
   const reloadOverlay = useCallback(async () => {
     await window.versiculos.obs.reloadOverlay()
   }, [])
@@ -626,6 +677,9 @@ export default function App(): React.JSX.Element | null {
           failure={failure}
           queue={queue}
           history={history}
+          guardada={guardada}
+          perdidas={perdidas}
+          avisoCola={avisoCola}
           selected={selected}
           prevVerse={prevVerse}
           nextVerse={nextVerse}
@@ -657,6 +711,8 @@ export default function App(): React.JSX.Element | null {
           onClearQueue={clearQueue}
           onClearHistory={() => setHistory([])}
           onImport={importQueue}
+          onRestore={() => void restoreQueue()}
+          onDiscard={discardSaved}
           onReloadOverlay={reloadOverlay}
           onSettings={() => setShowConfig(true)}
         />

@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { Passage, UpdateState } from '@shared/types'
+import type { Passage, SavedQueue, UpdateState } from '@shared/types'
 import { sameReference } from '@shared/passage'
 import { splitLines } from '../lib/autocomplete'
+import { hourOf } from '../lib/format'
 import Icono from './Icono'
 
 export interface HistoryEntry {
@@ -19,6 +20,9 @@ export interface ImportReport {
 interface Props {
   queue: Passage[]
   history: HistoryEntry[]
+  guardada: SavedQueue | null
+  perdidas: string[]
+  aviso: string
   selected: number
   live: Passage | null
   update: UpdateState
@@ -30,9 +34,20 @@ interface Props {
   onClearQueue: () => void
   onClearHistory: () => void
   onImport: (queries: string[]) => Promise<ImportReport>
+  onRestore: () => void
+  onDiscard: () => void
 }
 
 const COLLAPSE_BELOW = 160
+
+function cuando(at: number): string {
+  const hora = hourOf(at)
+  return new Date(at).toDateString() === new Date().toDateString()
+    ? `de las ${hora}`
+    : `de ayer a las ${hora}`
+}
+
+const citas = (count: number): string => (count === 1 ? '1 cita' : `${count} citas`)
 
 function Importador(props: { onImport: Props['onImport']; onDone: () => void }): React.JSX.Element {
   const [raw, setRaw] = useState('')
@@ -105,6 +120,7 @@ export default function Cola(props: Props): React.JSX.Element {
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
   const titleId = useId()
   const floatId = useId()
+  const savedId = useId()
   const [collapsed, setCollapsed] = useState(false)
   const [importing, setImporting] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
@@ -181,6 +197,41 @@ export default function Cola(props: Props): React.JSX.Element {
 
   const body = (
     <>
+      {(props.guardada || props.perdidas.length > 0) && (
+        <div
+          className="cola-guardada"
+          role="group"
+          aria-labelledby={savedId}
+          data-tono={props.guardada ? undefined : 'aviso'}
+        >
+          <p id={savedId}>
+            {props.guardada ? (
+              <>
+                <strong>Cola {cuando(props.guardada.at)}</strong> ·{' '}
+                {citas(props.guardada.items.length)}
+              </>
+            ) : (
+              <>
+                <strong>No se pudieron restaurar:</strong> {props.perdidas.join(' · ')}
+              </>
+            )}
+          </p>
+          {props.guardada && (
+            <button className="btn is-small" type="button" onClick={props.onRestore}>
+              Restaurar
+            </button>
+          )}
+          <button
+            className="icono is-small"
+            type="button"
+            aria-label={props.guardada ? 'Descartar la cola guardada' : 'Cerrar el aviso'}
+            onClick={props.onDiscard}
+          >
+            <Icono name="cerrar" />
+          </button>
+        </div>
+      )}
+
       {confirmClear && queue.length > 0 && (
         <div className="cola-confirmar" role="group" aria-label="Vaciar la cola">
           <p>¿Vaciar las {queue.length} citas de la cola?</p>
@@ -352,6 +403,9 @@ export default function Cola(props: Props): React.JSX.Element {
       aria-labelledby={titleId}
       data-colapsada={collapsed || undefined}
     >
+      <p className="sr-only" role="status">
+        {props.aviso}
+      </p>
       {collapsed ? (
         <>
           <h2 id={titleId} className="sr-only">
@@ -360,7 +414,13 @@ export default function Cola(props: Props): React.JSX.Element {
           <button className="cola-resumen" type="button" popoverTarget={floatId}>
             <span className="cola-resumen-nombre">Cola</span>
             <span className="cola-cuenta">{queue.length}</span>
-            {next && <span className="cola-resumen-sigue">sigue {next.reference}</span>}
+            {next ? (
+              <span className="cola-resumen-sigue">sigue {next.reference}</span>
+            ) : (
+              props.guardada && (
+                <span className="cola-resumen-sigue">guardada {cuando(props.guardada.at)}</span>
+              )
+            )}
             <span className="cola-resumen-abrir">
               <Icono name="arriba" />
             </span>

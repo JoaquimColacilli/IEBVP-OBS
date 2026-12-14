@@ -65,6 +65,10 @@ const api: VersiculosApi = {
   window: {
     compact: (on) => ipcRenderer.invoke('window:compact', on)
   },
+  queue: {
+    saved: () => ipcRenderer.invoke('queue:saved'),
+    save: (items) => ipcRenderer.send('queue:save', items)
+  },
   onObsState: (listener) => subscribe<ObsState>('obs:state', listener),
   onAirState: (listener) => subscribe<AirState>('air:state', listener),
   onOverlayState: (listener) => subscribe<OverlayState>('overlay:state', listener),

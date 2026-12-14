@@ -6,6 +6,7 @@ import type {
   ObsState,
   OverlayState,
   Passage,
+  SavedQueue,
   SearchResult,
   Settings,
   UpdateState,
@@ -39,6 +40,9 @@ interface Props {
   failure: string | null
   queue: Passage[]
   history: HistoryEntry[]
+  guardada: SavedQueue | null
+  perdidas: string[]
+  avisoCola: string
   selected: number
   prevVerse: string | null
   nextVerse: string | null
@@ -64,6 +68,8 @@ interface Props {
   onClearQueue: () => void
   onClearHistory: () => void
   onImport: (queries: string[]) => Promise<ImportReport>
+  onRestore: () => void
+  onDiscard: () => void
   onReloadOverlay: () => Promise<void>
   onSettings: () => void
 }
@@ -475,6 +481,9 @@ export default function Consola(props: Props): React.JSX.Element {
         <Cola
           queue={props.queue}
           history={props.history}
+          guardada={props.guardada}
+          perdidas={props.perdidas}
+          aviso={props.avisoCola}
           selected={props.selected}
           live={live}
           update={props.update}
@@ -486,6 +495,8 @@ export default function Consola(props: Props): React.JSX.Element {
           onClearQueue={props.onClearQueue}
           onClearHistory={props.onClearHistory}
           onImport={props.onImport}
+          onRestore={props.onRestore}
+          onDiscard={props.onDiscard}
         />
       )}
 

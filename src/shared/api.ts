@@ -9,6 +9,8 @@ import type {
   ObsState,
   OverlayState,
   Passage,
+  QueueItem,
+  SavedQueue,
   SearchResult,
   Settings,
   UpdateState,
@@ -64,6 +66,10 @@ export interface VersiculosApi {
   }
   window: {
     compact(on: boolean): Promise<void>
+  }
+  queue: {
+    saved(): Promise<SavedQueue | null>
+    save(items: QueueItem[]): void
   }
   onObsState(listener: (state: ObsState) => void): Unsubscribe
   onAirState(listener: (state: AirState) => void): Unsubscribe

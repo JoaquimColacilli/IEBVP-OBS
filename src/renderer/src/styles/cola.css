@@ -60,6 +60,33 @@
   font-size: var(--t-2);
 }
 
+.cola-guardada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-3);
+  padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4);
+  border-bottom: 1px solid var(--linea);
+  background: var(--hundido);
+  color: var(--tinta-2);
+  font-size: var(--t-2);
+}
+
+.cola-guardada p {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.cola-guardada strong {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.cola-guardada[data-tono='aviso'] {
+  border-bottom-color: var(--ambar-linea);
+  background: var(--ambar-suave);
+}
+
 .cola-confirmar {
   display: flex;
   flex-wrap: wrap;

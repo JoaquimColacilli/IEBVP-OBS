@@ -100,6 +100,16 @@ export interface ObsSettings {
   password: string
 }
 
+export interface QueueItem {
+  reference: string
+  version: string
+}
+
+export interface SavedQueue {
+  at: number
+  items: QueueItem[]
+}
+
 export interface Settings {
   obs: ObsSettings
   sceneName: string

@@ -25,6 +25,7 @@ import {
   reloadOverlay,
   screenshotSource
 } from './obs/service'
+import { savedQueue, saveQueue } from './queue'
 import { checkForUpdates, installUpdate, onUpdateState, updateState } from './updater'
 import { setCompact } from './window'
 import {
@@ -134,6 +135,9 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
   ipcMain.handle('update:install', (event) =>
     installUpdate(BrowserWindow.fromWebContents(event.sender))
   )
+
+  ipcMain.handle('queue:saved', () => savedQueue())
+  ipcMain.on('queue:save', (_event, items: unknown) => saveQueue(items))
 
   ipcMain.handle('window:compact', (event, on: boolean) => {
     const window = BrowserWindow.fromWebContents(event.sender)

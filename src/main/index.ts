@@ -10,6 +10,7 @@ import { confirmLeave } from './leave'
 import { startLook } from './look'
 import { connectObs } from './obs/service'
 import { startOverlayServer, stopOverlayServer, type OverlayPaths } from './overlay/server'
+import { flushQueue } from './queue'
 import { resourcePath } from './resources'
 import { paperColor, startTheme } from './theme'
 import { startUpdater } from './updater'
@@ -114,5 +115,6 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  flushQueue()
   void stopOverlayServer()
 })
