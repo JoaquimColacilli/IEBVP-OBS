@@ -98,8 +98,8 @@
   color: var(--ov-ink-soft);
 }
 .ov-sep {
-  width: 6px;
-  height: 6px;
+  width: var(--ov-sep);
+  height: var(--ov-sep);
   transform: rotate(45deg);
   background: var(--ov-line);
 }

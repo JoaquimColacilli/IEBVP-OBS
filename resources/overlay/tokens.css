@@ -4,8 +4,8 @@
 
   --ov-bg: #f7f3ea;
   --ov-ink: #211d17;
-  --ov-ink-soft: #8a7b66;
-  --ov-ink-muted: #a2957f;
+  --ov-ink-soft: #796c5a;
+  --ov-ink-muted: #766d5d;
   --ov-line: #ded3bf;
   --ov-glow: 0.75;
 
@@ -13,16 +13,17 @@
   --ov-h: 1080px;
   --ov-measure: 1500px;
   --ov-gap: 60px;
-  --ov-meta-gap: 20px;
+  --ov-meta-gap: 28px;
+  --ov-sep: 8px;
   --ov-credit-b: 64px;
 
   --ov-fs-s: 88px;
   --ov-fs-m: 72px;
-  --ov-fs-l: 52px;
-  --ov-fs-xl: 42px;
+  --ov-fs-l: 60px;
+  --ov-fs-xl: 52px;
   --ov-lh: 1.32;
   --ov-lh-long: 1.42;
-  --ov-fs-ref: 28px;
+  --ov-fs-ref: 40px;
   --ov-fs-credit: 20px;
   --ov-caps: 0.18em;
 
