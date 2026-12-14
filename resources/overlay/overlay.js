@@ -166,6 +166,14 @@
     var socket = new WebSocket(
       (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'
     )
+    socket.addEventListener('open', function () {
+      socket.send(
+        JSON.stringify({
+          type: 'hola',
+          build: document.documentElement.getAttribute('data-build') || ''
+        })
+      )
+    })
     socket.addEventListener('message', function (event) {
       try {
         apply(JSON.parse(event.data))

@@ -34,6 +34,7 @@ export interface VersiculosApi {
     disconnect(): Promise<ObsState>
     scenes(): Promise<string[]>
     autoconfigure(): Promise<AutoConfigureResult>
+    reloadOverlay(): Promise<boolean>
   }
   overlay: {
     state(): Promise<OverlayState>

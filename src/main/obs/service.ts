@@ -1,11 +1,13 @@
 import { OBSWebSocket } from 'obs-websocket-js'
-import type { AutoConfigureResult, ObsSettings, ObsState } from '@shared/types'
-import { getSettings, setSettings } from '../config'
+import type { AutoConfigureResult, ObsSettings, ObsState, Settings } from '@shared/types'
+import { getSettings, onSettings, setSettings } from '../config'
 import { onOverlayState, overlayState } from '../overlay/server'
 
 const BACKOFF = [1000, 2000, 4000, 8000, 15000]
 
 const RELOAD_CHECKS = [2000, 4000, 8000, 15000, 30000]
+
+const REFRESH_GAP = 20000
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1'])
 
@@ -19,17 +21,20 @@ let state: ObsState = {
   obsVersion: null,
   websocketVersion: null,
   currentScene: null,
-  scenes: []
+  scenes: [],
+  warning: null
 }
 
 let settings: ObsSettings | null = null
-let overlayInput = ''
 let linkedUrl = ''
 let wanted = false
 let attempt = 0
 let timer: NodeJS.Timeout | null = null
 let reloadTimer: NodeJS.Timeout | null = null
 let reloads = 0
+let refreshTimer: NodeJS.Timeout | null = null
+let lastRefresh = 0
+let checking: Promise<void> | null = null
 
 const listeners = new Set<(next: ObsState) => void>()
 const renameListeners = new Set<(from: string, to: string) => void>()
@@ -51,6 +56,10 @@ function update(patch: Partial<ObsState>): void {
   for (const listener of listeners) listener(state)
 }
 
+function inputName(): string {
+  return getSettings().inputName
+}
+
 function describe(cause: unknown): string {
   if (cause instanceof Error) return cause.message
   return String(cause)
@@ -65,6 +74,33 @@ async function refresh(): Promise<void> {
     scenes: scenes.scenes.map((scene) => String(scene.sceneName)).reverse(),
     currentScene: program.currentProgramSceneName
   })
+}
+
+async function inspectTargets(): Promise<void> {
+  const { sceneName } = getSettings()
+  const input = inputName()
+  let warning: string | null = null
+  if (!state.scenes.includes(sceneName)) {
+    warning = `En OBS no está la escena «${sceneName}». Recrear la escena la vuelve a armar.`
+  } else {
+    const { sceneItems } = await obs.call('GetSceneItemList', { sceneName })
+    const item = sceneItems.find((entry) => String(entry.sourceName) === input)
+    if (!item) {
+      warning = `La escena «${sceneName}» no tiene la Browser Source «${input}». Recrear la escena la agrega.`
+    } else if (item.sceneItemEnabled !== true) {
+      warning = `La Browser Source «${input}» está oculta en la escena «${sceneName}». Recrear la escena la muestra.`
+    }
+  }
+  if (state.status === 'conectado') update({ warning })
+}
+
+function checkTargets(): void {
+  if (state.status !== 'conectado' || checking) return
+  checking = inspectTargets()
+    .catch(() => undefined)
+    .finally(() => {
+      checking = null
+    })
 }
 
 function servedHere(current: unknown, expected: string): boolean {
@@ -82,27 +118,33 @@ function servedHere(current: unknown, expected: string): boolean {
   }
 }
 
-async function syncInput(inputName: string, url: string): Promise<void> {
-  if (!inputName) return
+async function syncInput(url: string): Promise<void> {
+  const name = inputName()
+  if (!name) return
   try {
-    const { inputSettings } = await obs.call('GetInputSettings', { inputName })
+    const { inputSettings } = await obs.call('GetInputSettings', { inputName: name })
     const patch: Record<string, string | boolean> = {}
     if (inputSettings.shutdown !== false) patch.shutdown = false
     if (inputSettings.restart_when_active !== false) patch.restart_when_active = false
     if (url && !servedHere(inputSettings.url, url)) patch.url = url
     if (Object.keys(patch).length === 0) return
-    await obs.call('SetInputSettings', { inputName, inputSettings: patch, overlay: true })
-  } catch (cause) {
-    void cause
+    await obs.call('SetInputSettings', { inputName: name, inputSettings: patch, overlay: true })
+  } catch {
+    checkTargets()
   }
 }
 
-async function reloadInput(inputName: string): Promise<void> {
-  if (!inputName) return
+async function reloadInput(): Promise<boolean> {
+  const name = inputName()
+  if (!name) return false
   try {
-    await obs.call('PressInputPropertiesButton', { inputName, propertyName: 'refreshnocache' })
-  } catch (cause) {
-    void cause
+    await obs.call('PressInputPropertiesButton', {
+      inputName: name,
+      propertyName: 'refreshnocache'
+    })
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -123,7 +165,7 @@ async function reloadIfDetached(): Promise<void> {
   const overlay = overlayState()
   if (state.status !== 'conectado' || !overlay.running || overlay.clients > 0) return
   reloads++
-  await reloadInput(overlayInput)
+  await reloadInput()
   queueReload()
 }
 
@@ -133,11 +175,36 @@ function watchOverlay(): void {
   queueReload()
 }
 
+function cancelRefresh(): void {
+  if (refreshTimer) clearTimeout(refreshTimer)
+  refreshTimer = null
+}
+
+function refreshable(): boolean {
+  return (
+    overlayState().outdated > 0 &&
+    state.status === 'conectado' &&
+    state.currentScene !== getSettings().sceneName
+  )
+}
+
+function refreshOutdated(): void {
+  if (refreshTimer || !refreshable()) return
+  const wait = Math.max(0, lastRefresh + REFRESH_GAP - Date.now())
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null
+    if (!refreshable()) return
+    lastRefresh = Date.now()
+    void reloadInput()
+  }, wait)
+}
+
 async function linkOverlay(): Promise<void> {
   const { url } = overlayState()
   linkedUrl = url
-  await syncInput(overlayInput, url)
+  await syncInput(url)
   watchOverlay()
+  refreshOutdated()
 }
 
 function cancelRetry(): void {
@@ -172,12 +239,14 @@ async function attemptConnect(): Promise<ObsState> {
     })
     await refresh()
     await linkOverlay()
+    checkTargets()
   } catch (cause) {
     update({
       status: 'desconectado',
       error: describe(cause),
       obsVersion: null,
-      websocketVersion: null
+      websocketVersion: null,
+      warning: null
     })
     scheduleRetry()
   }
@@ -186,29 +255,32 @@ async function attemptConnect(): Promise<ObsState> {
 
 obs.on('ConnectionClosed', () => {
   cancelReload()
+  cancelRefresh()
   if (state.status === 'desconectado') return
   update({
     status: 'desconectado',
     obsVersion: null,
     websocketVersion: null,
     scenes: [],
-    currentScene: null
+    currentScene: null,
+    warning: null
   })
   scheduleRetry()
 })
 
 obs.on('CurrentProgramSceneChanged', (event) => {
   update({ currentScene: event.sceneName })
+  refreshOutdated()
 })
 
 obs.on('SceneNameChanged', (event) => {
   const from = event.oldSceneName
   const to = event.sceneName
   for (const listener of renameListeners) listener(from, to)
-  const settings = getSettings()
-  const patch: Partial<typeof settings> = {}
-  if (settings.sceneName === from) patch.sceneName = to
-  if (settings.returnScene === from) patch.returnScene = to
+  const current = getSettings()
+  const patch: Partial<Settings> = {}
+  if (current.sceneName === from) patch.sceneName = to
+  if (current.returnScene === from) patch.returnScene = to
   if (Object.keys(patch).length) setSettings(patch)
   update({
     scenes: state.scenes.map((name) => (name === from ? to : name)),
@@ -218,6 +290,28 @@ obs.on('SceneNameChanged', (event) => {
 
 obs.on('SceneListChanged', (event) => {
   update({ scenes: event.scenes.map((scene) => String(scene.sceneName)).reverse() })
+  checkTargets()
+})
+
+obs.on('InputNameChanged', (event) => {
+  if (event.oldInputName === inputName()) setSettings({ inputName: event.inputName })
+  checkTargets()
+})
+
+obs.on('InputRemoved', (event) => {
+  if (event.inputName === inputName()) checkTargets()
+})
+
+obs.on('SceneItemCreated', (event) => {
+  if (event.sceneName === getSettings().sceneName) checkTargets()
+})
+
+obs.on('SceneItemRemoved', (event) => {
+  if (event.sceneName === getSettings().sceneName) checkTargets()
+})
+
+obs.on('SceneItemEnableStateChanged', (event) => {
+  if (event.sceneName === getSettings().sceneName) checkTargets()
 })
 
 onOverlayState((overlay) => {
@@ -227,15 +321,24 @@ onOverlayState((overlay) => {
     return
   }
   if (overlay.clients === 0) watchOverlay()
+  refreshOutdated()
 })
 
-export async function connectObs(next: ObsSettings, inputName: string): Promise<ObsState> {
+let watched = { sceneName: getSettings().sceneName, inputName: getSettings().inputName }
+
+onSettings((next) => {
+  if (next.sceneName === watched.sceneName && next.inputName === watched.inputName) return
+  watched = { sceneName: next.sceneName, inputName: next.inputName }
+  checkTargets()
+})
+
+export async function connectObs(next: ObsSettings): Promise<ObsState> {
   settings = next
-  overlayInput = inputName
   wanted = true
   attempt = 0
   cancelRetry()
   cancelReload()
+  cancelRefresh()
   await disconnectQuietly()
   return attemptConnect()
 }
@@ -244,7 +347,7 @@ async function disconnectQuietly(): Promise<void> {
   try {
     await obs.disconnect()
   } catch {
-    // ya estaba cerrado
+    return
   }
 }
 
@@ -252,6 +355,7 @@ export async function disconnectObs(): Promise<ObsState> {
   wanted = false
   cancelRetry()
   cancelReload()
+  cancelRefresh()
   await disconnectQuietly()
   update({
     status: 'desconectado',
@@ -259,7 +363,8 @@ export async function disconnectObs(): Promise<ObsState> {
     obsVersion: null,
     websocketVersion: null,
     scenes: [],
-    currentScene: null
+    currentScene: null,
+    warning: null
   })
   return state
 }
@@ -275,11 +380,17 @@ export async function setScene(sceneName: string): Promise<void> {
   update({ currentScene: sceneName })
 }
 
-async function placeInput(sceneName: string, inputName: string): Promise<void> {
+export async function reloadOverlay(): Promise<boolean> {
+  if (state.status !== 'conectado') return false
+  watchOverlay()
+  return reloadInput()
+}
+
+async function placeInput(sceneName: string, name: string): Promise<void> {
   const { sceneItems } = await obs.call('GetSceneItemList', { sceneName })
-  const item = sceneItems.find((entry) => String(entry.sourceName) === inputName)
+  const item = sceneItems.find((entry) => String(entry.sourceName) === name)
   if (!item) {
-    await obs.call('CreateSceneItem', { sceneName, sourceName: inputName, sceneItemEnabled: true })
+    await obs.call('CreateSceneItem', { sceneName, sourceName: name, sceneItemEnabled: true })
     return
   }
   if (item.sceneItemEnabled === true) return
@@ -292,7 +403,7 @@ async function placeInput(sceneName: string, inputName: string): Promise<void> {
 
 export async function autoConfigure(
   sceneName: string,
-  inputName: string,
+  name: string,
   url: string
 ): Promise<AutoConfigureResult> {
   const scenes = await listScenes()
@@ -310,24 +421,24 @@ export async function autoConfigure(
   }
   let createdInput = false
   const inputs = await obs.call('GetInputList', {})
-  const exists = inputs.inputs.some((input) => String(input.inputName) === inputName)
+  const exists = inputs.inputs.some((input) => String(input.inputName) === name)
   if (exists) {
-    await obs.call('SetInputSettings', { inputName, inputSettings, overlay: true })
-    await placeInput(sceneName, inputName)
+    await obs.call('SetInputSettings', { inputName: name, inputSettings, overlay: true })
+    await placeInput(sceneName, name)
   } else {
     await obs.call('CreateInput', {
       sceneName,
-      inputName,
+      inputName: name,
       inputKind: 'browser_source',
       inputSettings,
       sceneItemEnabled: true
     })
     createdInput = true
   }
-  overlayInput = inputName
   linkedUrl = url
-  if (exists && overlayState().clients === 0) await reloadInput(inputName)
+  if (exists && overlayState().clients === 0) await reloadInput()
   watchOverlay()
   await refresh()
-  return { sceneName, inputName, url, createdScene, createdInput }
+  checkTargets()
+  return { sceneName, inputName: name, url, createdScene, createdInput }
 }

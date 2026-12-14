@@ -84,7 +84,7 @@ async function start(): Promise<void> {
 
   startUpdater()
 
-  if (settings.wizardDone) void connectObs(settings.obs, settings.inputName)
+  if (settings.wizardDone) void connectObs(settings.obs)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

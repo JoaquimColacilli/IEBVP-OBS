@@ -1,5 +1,5 @@
 import type { AirState, ObsState, Passage, Settings } from '@shared/types'
-import { hideOverlay, setOverlayContent, showOverlay } from './overlay/server'
+import { hideOverlay, overlayState, setOverlayContent, showOverlay } from './overlay/server'
 import { obsState, onObsState, onSceneRenamed, setScene } from './obs/service'
 import { track } from './timing'
 
@@ -98,6 +98,7 @@ export function previewAir(passage: Passage | null): void {
 export async function goLive(passage: Passage, settings: Settings): Promise<AirState> {
   if (obsState().status !== 'conectado') throw new Error('OBS no está conectado')
   if (state.onAir && samePassage(state.passage, passage)) return state
+  if (overlayState().clients === 0) throw new Error('El overlay no está conectado en OBS')
   cancelBack()
 
   const time = track('al aire')

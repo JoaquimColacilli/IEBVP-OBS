@@ -28,7 +28,8 @@ const api: VersiculosApi = {
     connect: (obs) => ipcRenderer.invoke('obs:connect', obs),
     disconnect: () => ipcRenderer.invoke('obs:disconnect'),
     scenes: () => ipcRenderer.invoke('obs:scenes'),
-    autoconfigure: () => ipcRenderer.invoke('obs:autoconfigure')
+    autoconfigure: () => ipcRenderer.invoke('obs:autoconfigure'),
+    reloadOverlay: () => ipcRenderer.invoke('obs:reloadOverlay')
   },
   overlay: {
     state: () => ipcRenderer.invoke('overlay:state')

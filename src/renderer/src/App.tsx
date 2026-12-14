@@ -26,7 +26,8 @@ const EMPTY_OBS: ObsState = {
   obsVersion: null,
   websocketVersion: null,
   currentScene: null,
-  scenes: []
+  scenes: [],
+  warning: null
 }
 
 const EMPTY_AIR: AirState = {
@@ -36,7 +37,14 @@ const EMPTY_AIR: AirState = {
   previousScene: null,
   notice: null
 }
-const EMPTY_OVERLAY: OverlayState = { running: false, port: 0, url: '', clients: 0, error: null }
+const EMPTY_OVERLAY: OverlayState = {
+  running: false,
+  port: 0,
+  url: '',
+  clients: 0,
+  outdated: 0,
+  error: null
+}
 const EMPTY_UPDATE: UpdateState = {
   status: 'inactivo',
   version: null,
@@ -69,10 +77,15 @@ export default function App(): React.JSX.Element | null {
   const shownRef = useRef<Passage | null>(null)
   const canEmitRef = useRef(false)
   const livePassageRef = useRef<Passage | null>(null)
+  const overlayRef = useRef<OverlayState>(EMPTY_OVERLAY)
 
   useEffect(() => {
     queueRef.current = queue
   }, [queue])
+
+  useEffect(() => {
+    overlayRef.current = overlay
+  }, [overlay])
 
   useEffect(() => {
     booksRef.current = books
@@ -195,6 +208,7 @@ export default function App(): React.JSX.Element | null {
       if (!canEmitRef.current) return
       const live = livePassageRef.current
       if (live && live.reference === passage.reference && live.version === passage.version) return
+      if (overlayRef.current.clients === 0) return
       try {
         await emit(passage)
       } catch {
@@ -244,14 +258,14 @@ export default function App(): React.JSX.Element | null {
   )
 
   const goLive = useCallback(async () => {
-    if (!result?.ok || obs.status !== 'conectado') return
+    if (!result?.ok || obs.status !== 'conectado' || overlay.clients === 0) return
     const live = livePassageRef.current
     const passage = result.passage
     if (live && live.reference === passage.reference && live.version === passage.version) return
     await emit(passage)
     inputRef.current?.focus()
     inputRef.current?.select()
-  }, [emit, obs.status, result])
+  }, [emit, obs.status, overlay.clients, result])
 
   const goBack = useCallback(async () => {
     const next = await window.versiculos.air.back()
@@ -462,6 +476,7 @@ export default function App(): React.JSX.Element | null {
         <Compacto
           obs={obs}
           air={air}
+          overlay={overlay}
           books={books}
           query={query}
           result={result}
@@ -500,6 +515,7 @@ export default function App(): React.JSX.Element | null {
             books={books}
             obs={obs}
             air={air}
+            overlay={overlay}
             query={query}
             result={result}
             inputRef={inputRef}

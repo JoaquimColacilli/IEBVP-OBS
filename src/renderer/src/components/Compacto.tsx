@@ -1,10 +1,11 @@
 import type { RefObject } from 'react'
-import type { AirState, BookInfo, ObsState, SearchResult } from '@shared/types'
+import type { AirState, BookInfo, ObsState, OverlayState, SearchResult } from '@shared/types'
 import Buscador from './Buscador'
 
 interface Props {
   obs: ObsState
   air: AirState
+  overlay: OverlayState
   books: BookInfo[]
   query: string
   result: SearchResult | null
@@ -26,12 +27,19 @@ interface Props {
 }
 
 export default function Compacto(props: Props): React.JSX.Element {
-  const { obs, air, books, query, result, inputRef } = props
+  const { obs, air, overlay, books, query, result, inputRef } = props
 
   const connected = obs.status === 'conectado'
   const passage = air.onAir ? air.passage : result?.ok ? result.passage : null
-  const canAir = connected && Boolean(result?.ok)
-  const airSub = !connected ? 'Requiere OBS' : !result?.ok ? 'Sin versículo' : 'Ctrl + Enter'
+  const attached = overlay.clients > 0
+  const canAir = connected && attached && Boolean(result?.ok)
+  const airSub = !connected
+    ? 'Requiere OBS'
+    : !attached
+      ? 'Overlay sin conectar'
+      : !result?.ok
+        ? 'Sin versículo'
+        : 'Ctrl + Enter'
   const stepping = Boolean(passage) && Boolean(props.prevVerse || props.nextVerse)
 
   const label = passage

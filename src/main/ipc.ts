@@ -18,7 +18,8 @@ import {
   disconnectObs,
   listScenes,
   obsState,
-  onObsState
+  onObsState,
+  reloadOverlay
 } from './obs/service'
 import { checkForUpdates, installUpdate, onUpdateState, updateState } from './updater'
 import { setCompact } from './window'
@@ -83,8 +84,9 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
   ipcMain.handle('obs:state', () => obsState())
   ipcMain.handle('obs:connect', (_event, patch?: Settings['obs']) => {
     const settings = patch ? setSettings({ obs: patch }) : getSettings()
-    return connectObs(settings.obs, settings.inputName)
+    return connectObs(settings.obs)
   })
+  ipcMain.handle('obs:reloadOverlay', () => reloadOverlay())
   ipcMain.handle('obs:disconnect', () => disconnectObs())
   ipcMain.handle('obs:scenes', () => listScenes())
   ipcMain.handle('obs:autoconfigure', async () => {

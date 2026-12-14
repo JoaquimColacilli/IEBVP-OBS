@@ -79,6 +79,7 @@ export interface ObsState {
   websocketVersion: string | null
   currentScene: string | null
   scenes: string[]
+  warning: string | null
 }
 
 export interface OverlayState {
@@ -86,6 +87,7 @@ export interface OverlayState {
   port: number
   url: string
   clients: number
+  outdated: number
   error: string | null
 }
 
@@ -121,7 +123,8 @@ export interface AutoConfigureResult {
 }
 
 export interface OverlayMessage {
-  type: 'estado' | 'contenido' | 'mostrar' | 'ocultar'
+  type: 'estado' | 'contenido' | 'mostrar' | 'ocultar' | 'hola'
+  build?: string
   passage?: Passage | null
   staged?: Passage | null
   visible?: boolean

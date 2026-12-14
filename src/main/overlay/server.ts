@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import express from 'express'
-import { WebSocketServer } from 'ws'
+import { WebSocketServer, type WebSocket } from 'ws'
 import type { OverlayMessage, OverlayState, Passage } from '@shared/types'
 
 const HOST = '127.0.0.1'
@@ -10,6 +12,13 @@ const PORT_ATTEMPTS = 10
 const MAX_PORT = 65535
 const SYSTEM_PORT = 0
 const RETRYABLE = new Set(['EADDRINUSE', 'EACCES'])
+const HELLO_MS = 3000
+const PAGE = new Set(['/', '/overlay', '/overlay.html'])
+
+interface Client {
+  build: string | null
+  since: number
+}
 
 export interface OverlayPaths {
   overlayDir: string
@@ -23,6 +32,8 @@ let error: string | null = null
 let staged: Passage | null = null
 let shown: Passage | null = null
 let visible = false
+let build = ''
+const clients = new Map<WebSocket, Client>()
 
 const listeners = new Set<(state: OverlayState) => void>()
 
@@ -31,9 +42,31 @@ export function overlayState(): OverlayState {
     running: Boolean(server?.listening),
     port,
     url: port ? `http://localhost:${port}/overlay.html?live=1` : '',
-    clients: sockets ? sockets.clients.size : 0,
+    clients: clients.size,
+    outdated: countOutdated(),
     error
   }
+}
+
+function countOutdated(): number {
+  const now = Date.now()
+  let count = 0
+  for (const client of clients.values()) {
+    if (client.build === null ? now - client.since >= HELLO_MS : client.build !== build) count++
+  }
+  return count
+}
+
+function buildId(dir: string): string {
+  const hash = createHash('sha1')
+  for (const file of readdirSync(dir).sort())
+    hash.update(file).update(readFileSync(join(dir, file)))
+  return hash.digest('hex').slice(0, 12)
+}
+
+function page(dir: string): string {
+  const html = readFileSync(join(dir, 'overlay.html'), 'utf8')
+  return html.replace('<html lang="es">', `<html lang="es" data-build="${build}">`)
 }
 
 export function onOverlayState(listener: (state: OverlayState) => void): void {
@@ -57,14 +90,14 @@ interface Built {
   sockets: WebSocketServer
 }
 
-function build(current: OverlayPaths): Built {
+function serve(current: OverlayPaths): Built {
+  build = buildId(current.overlayDir)
+  const html = page(current.overlayDir)
   const app = express()
   app.disable('x-powered-by')
-  app.get('/', (_request, response) => {
-    response.redirect('/overlay.html')
-  })
-  app.get('/overlay', (_request, response) => {
-    response.sendFile(join(current.overlayDir, 'overlay.html'))
+  app.get([...PAGE], (_request, response) => {
+    response.set('Cache-Control', 'no-store')
+    response.type('html').send(html)
   })
   app.use('/fonts', express.static(current.fontsDir))
   app.use(express.static(current.overlayDir))
@@ -78,6 +111,20 @@ function build(current: OverlayPaths): Built {
     void cause
   })
   wss.on('connection', (socket) => {
+    clients.set(socket, { build: null, since: Date.now() })
+    socket.on('message', (raw) => {
+      const client = clients.get(socket)
+      if (!client) return
+      try {
+        const message = JSON.parse(String(raw)) as { type?: string; build?: string }
+        if (message.type !== 'hola') return
+        client.build = typeof message.build === 'string' ? message.build : ''
+        emit()
+      } catch {
+        return
+      }
+    })
+    setTimeout(emit, HELLO_MS + 50)
     socket.send(
       JSON.stringify({
         type: 'estado',
@@ -86,7 +133,10 @@ function build(current: OverlayPaths): Built {
         visible
       } satisfies OverlayMessage)
     )
-    socket.on('close', emit)
+    socket.on('close', () => {
+      clients.delete(socket)
+      emit()
+    })
     emit()
   })
   return { http, sockets: wss }
@@ -133,7 +183,7 @@ export async function startOverlayServer(
   port = 0
   error = null
   for (const candidate of candidates(desired)) {
-    const built = build(next)
+    const built = serve(next)
     try {
       port = await bind(built.http, candidate)
       server = built.http
@@ -155,6 +205,7 @@ export async function stopOverlayServer(): Promise<void> {
   const currentSockets = sockets
   server = null
   sockets = null
+  clients.clear()
   if (currentSockets) {
     for (const client of currentSockets.clients) client.terminate()
     await new Promise<void>((resolve) => currentSockets.close(() => resolve()))

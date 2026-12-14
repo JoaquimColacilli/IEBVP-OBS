@@ -3,6 +3,7 @@ import type {
   AirState,
   BookInfo,
   ObsState,
+  OverlayState,
   SearchResult,
   Settings,
   VersionInfo
@@ -24,6 +25,7 @@ interface Props {
   books: BookInfo[]
   obs: ObsState
   air: AirState
+  overlay: OverlayState
   query: string
   result: SearchResult | null
   inputRef: RefObject<HTMLInputElement | null>
@@ -49,7 +51,8 @@ interface Props {
 }
 
 export default function Principal(props: Props): React.JSX.Element {
-  const { settings, versions, books, obs, air, query, result, inputRef } = props
+  const { settings, versions, books, obs, air, overlay, query, result, inputRef } = props
+  const [reloading, setReloading] = useState(false)
   const [lines, setLines] = useState(0)
   const [browsing, setBrowsing] = useState(false)
   const [ignored, setIgnored] = useState<string[]>([])
@@ -60,9 +63,10 @@ export default function Principal(props: Props): React.JSX.Element {
   const [previewWidth, setPreviewWidth] = useState(PREVIEW_MAX)
 
   const connected = obs.status === 'conectado'
+  const attached = overlay.clients > 0
   const passage = air.onAir ? air.passage : result?.ok ? result.passage : null
   const miss = !air.onAir && result && !result.ok ? result : null
-  const canAir = connected && Boolean(result?.ok)
+  const canAir = connected && attached && Boolean(result?.ok)
   const stepping = !miss && Boolean(passage) && Boolean(props.prevVerse || props.nextVerse)
   const total = passage ? chapterVerses(books, passage) : 0
 
@@ -112,11 +116,13 @@ export default function Principal(props: Props): React.JSX.Element {
       : 'Pantalla limpia'
     : !connected
       ? 'Requiere OBS'
-      : !result?.ok
-        ? miss
-          ? 'Sin versículo'
-          : 'Buscá un versículo'
-        : 'Ctrl + Enter'
+      : !attached
+        ? 'Overlay sin conectar'
+        : !result?.ok
+          ? miss
+            ? 'Sin versículo'
+            : 'Buscá un versículo'
+          : 'Ctrl + Enter'
 
   const caption = air.onAir ? (
     <>
@@ -142,6 +148,31 @@ export default function Principal(props: Props): React.JSX.Element {
           <button className="btn is-primary" type="button" onClick={props.onSettings}>
             Abrir configuración
           </button>
+        </div>
+      )}
+
+      {connected && !attached && (
+        <div className="banner" role="alert">
+          <strong>El overlay no está conectado en OBS.</strong>
+          <span className="said">AL AIRE queda bloqueado para no emitir una escena vacía.</span>
+          <span className="spacer"></span>
+          <button
+            className="btn"
+            type="button"
+            disabled={reloading}
+            onClick={() => {
+              setReloading(true)
+              void window.versiculos.obs.reloadOverlay().finally(() => setReloading(false))
+            }}
+          >
+            Recargar overlay
+          </button>
+        </div>
+      )}
+
+      {connected && attached && obs.warning && (
+        <div className="banner" role="status">
+          <span>{obs.warning}</span>
         </div>
       )}
 
