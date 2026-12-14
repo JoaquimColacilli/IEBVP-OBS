@@ -27,7 +27,8 @@ interface Inicial {
 
 const store = new Store<{ ventana: Ventana | null }>({
   name: 'ventana',
-  defaults: { ventana: null }
+  defaults: { ventana: null },
+  clearInvalidConfig: true
 })
 const previous = new WeakMap<BrowserWindow, Electron.Rectangle>()
 

@@ -33,7 +33,11 @@ const VIDEO_KINDS = new Set([
 
 const SHOT_WIDTH = 480
 
-const placed = new Store<{ camara: string }>({ name: 'obs', defaults: { camara: '' } })
+const placed = new Store<{ camara: string }>({
+  name: 'obs',
+  defaults: { camara: '' },
+  clearInvalidConfig: true
+})
 
 const obs = new OBSWebSocket()
 

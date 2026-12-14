@@ -16,7 +16,11 @@ export const DEFAULT_SETTINGS: Settings = {
   tema: 'claro'
 }
 
-const store = new Store<Settings>({ name: 'ajustes', defaults: DEFAULT_SETTINGS })
+const store = new Store<Settings>({
+  name: 'ajustes',
+  defaults: DEFAULT_SETTINGS,
+  clearInvalidConfig: true
+})
 
 let cache: Settings | null = null
 
