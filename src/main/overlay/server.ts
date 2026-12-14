@@ -1,4 +1,5 @@
 import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import express from 'express'
 import { WebSocketServer } from 'ws'
@@ -6,6 +7,9 @@ import type { OverlayMessage, OverlayState, Passage } from '@shared/types'
 
 const HOST = '127.0.0.1'
 const PORT_ATTEMPTS = 10
+const MAX_PORT = 65535
+const SYSTEM_PORT = 0
+const RETRYABLE = new Set(['EADDRINUSE', 'EACCES'])
 
 export interface OverlayPaths {
   overlayDir: string
@@ -92,7 +96,7 @@ function build(current: OverlayPaths): Built {
   return { http, sockets: wss }
 }
 
-function bind(http: Server, candidate: number): Promise<void> {
+function bind(http: Server, candidate: number): Promise<number> {
   return new Promise((resolve, reject) => {
     const onError = (cause: NodeJS.ErrnoException): void => {
       http.removeListener('listening', onListening)
@@ -100,12 +104,21 @@ function bind(http: Server, candidate: number): Promise<void> {
     }
     const onListening = (): void => {
       http.removeListener('error', onError)
-      resolve()
+      resolve((http.address() as AddressInfo).port)
     }
     http.once('error', onError)
     http.once('listening', onListening)
     http.listen(candidate, HOST)
   })
+}
+
+function candidates(desired: number): number[] {
+  const ports: number[] = []
+  for (let attempt = 0; attempt <= PORT_ATTEMPTS; attempt++) {
+    if (desired + attempt <= MAX_PORT) ports.push(desired + attempt)
+  }
+  ports.push(SYSTEM_PORT)
+  return ports
 }
 
 async function discard(built: Built): Promise<void> {
@@ -123,20 +136,18 @@ export async function startOverlayServer(
   await stopOverlayServer()
   port = 0
   error = null
-  for (let attempt = 0; attempt <= PORT_ATTEMPTS; attempt++) {
-    const candidate = desired + attempt
+  for (const candidate of candidates(desired)) {
     const built = build(next)
     try {
-      await bind(built.http, candidate)
+      port = await bind(built.http, candidate)
       server = built.http
       sockets = built.sockets
-      port = candidate
       error = null
       break
     } catch (cause) {
       await discard(built)
       error = cause instanceof Error ? cause.message : String(cause)
-      if ((cause as NodeJS.ErrnoException).code !== 'EADDRINUSE') break
+      if (!RETRYABLE.has((cause as NodeJS.ErrnoException).code ?? '')) break
     }
   }
   emit()
