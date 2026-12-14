@@ -12,12 +12,13 @@ import { connectObs } from './obs/service'
 import { startOverlayServer, stopOverlayServer, type OverlayPaths } from './overlay/server'
 import { resourcePath } from './resources'
 import { startUpdater } from './updater'
-import { NORMAL_MIN, NORMAL_SIZE, titleBarFor } from './window'
+import { NORMAL_MIN, initialBounds, rememberBounds, titleBarFor } from './window'
 import { watchZoom } from './zoom'
 
 function createWindow(): void {
+  const { bounds, maximized } = initialBounds()
   const mainWindow = new BrowserWindow({
-    ...NORMAL_SIZE,
+    ...bounds,
     minWidth: NORMAL_MIN.width,
     minHeight: NORMAL_MIN.height,
     show: false,
@@ -33,9 +34,11 @@ function createWindow(): void {
     }
   })
 
+  rememberBounds(mainWindow)
   watchZoom(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
+    if (maximized) mainWindow.maximize()
     mainWindow.show()
   })
 
