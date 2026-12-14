@@ -56,6 +56,15 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   })
 }
 
+function samePassage(one: Passage | null, other: Passage): boolean {
+  return (
+    one !== null &&
+    one.reference === other.reference &&
+    one.version === other.version &&
+    one.html === other.html
+  )
+}
+
 function stillOnVerseScene(obs: ObsState): boolean {
   return obs.status === 'conectado' && obs.currentScene === verseScene
 }
@@ -88,6 +97,7 @@ export function previewAir(passage: Passage | null): void {
 
 export async function goLive(passage: Passage, settings: Settings): Promise<AirState> {
   if (obsState().status !== 'conectado') throw new Error('OBS no está conectado')
+  if (state.onAir && samePassage(state.passage, passage)) return state
   cancelBack()
 
   const time = track('al aire')

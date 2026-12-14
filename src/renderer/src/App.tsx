@@ -245,7 +245,10 @@ export default function App(): React.JSX.Element | null {
 
   const goLive = useCallback(async () => {
     if (!result?.ok || obs.status !== 'conectado') return
-    await emit(result.passage)
+    const live = livePassageRef.current
+    const passage = result.passage
+    if (live && live.reference === passage.reference && live.version === passage.version) return
+    await emit(passage)
     inputRef.current?.focus()
     inputRef.current?.select()
   }, [emit, obs.status, result])
