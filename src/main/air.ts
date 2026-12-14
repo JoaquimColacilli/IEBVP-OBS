@@ -1,12 +1,20 @@
-import type { AirState, Passage, Settings } from '@shared/types'
+import type { AirState, ObsState, Passage, Settings } from '@shared/types'
 import { hideOverlay, setOverlayContent, showOverlay } from './overlay/server'
-import { obsState, setScene } from './obs/service'
+import { obsState, onObsState, onSceneRenamed, setScene } from './obs/service'
 import { track } from './timing'
 
 const OUT_MS = 300
+const SCENE_TIMEOUT = 4000
 
-let state: AirState = { onAir: false, since: null, passage: null, previousScene: null }
+let state: AirState = {
+  onAir: false,
+  since: null,
+  passage: null,
+  previousScene: null,
+  notice: null
+}
 let backTimer: NodeJS.Timeout | null = null
+let verseScene = ''
 
 const listeners = new Set<(next: AirState) => void>()
 
@@ -27,6 +35,51 @@ function cancelBack(): void {
   if (backTimer) clearTimeout(backTimer)
   backTimer = null
 }
+
+function describe(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('OBS no respondió a tiempo')), ms)
+    work.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (cause) => {
+        clearTimeout(timer)
+        reject(cause)
+      }
+    )
+  })
+}
+
+function stillOnVerseScene(obs: ObsState): boolean {
+  return obs.status === 'conectado' && obs.currentScene === verseScene
+}
+
+function returnTarget(settings: Settings): string | null {
+  return settings.returnMode === 'fija' ? settings.returnScene || null : state.previousScene
+}
+
+onSceneRenamed((from, to) => {
+  if (verseScene === from) verseScene = to
+  if (state.previousScene === from) update({ previousScene: to })
+})
+
+onObsState((obs) => {
+  if (!state.onAir || obs.status !== 'conectado' || !obs.currentScene) return
+  if (obs.currentScene === verseScene) return
+  hideOverlay()
+  update({
+    onAir: false,
+    since: null,
+    previousScene: null,
+    notice: `OBS pasó a la escena «${obs.currentScene}», así que el versículo salió del aire.`
+  })
+})
 
 export function previewAir(passage: Passage | null): void {
   if (!passage) return
@@ -50,9 +103,15 @@ export async function goLive(passage: Passage, settings: Settings): Promise<AirS
   }
 
   const previousScene = obsState().currentScene
-  await setScene(settings.sceneName)
+  verseScene = settings.sceneName
+  try {
+    await withTimeout(setScene(settings.sceneName), SCENE_TIMEOUT)
+  } catch (cause) {
+    hideOverlay()
+    throw new Error(`OBS no pasó a la escena «${settings.sceneName}»: ${describe(cause)}`)
+  }
   time.step('escena')
-  update({ onAir: true, since: Date.now(), passage, previousScene })
+  update({ onAir: true, since: Date.now(), passage, previousScene, notice: null })
   time.end()
   return state
 }
@@ -64,14 +123,15 @@ export async function goBack(settings: Settings): Promise<AirState> {
   hideOverlay()
   time.step('ocultar')
 
-  const target = settings.returnMode === 'fija' ? settings.returnScene : state.previousScene
-  update({ onAir: false, since: null, previousScene: null })
+  const target = returnTarget(settings)
+  update({ onAir: false, since: null, previousScene: null, notice: null })
 
   cancelBack()
   if (target && obsState().status === 'conectado') {
     backTimer = setTimeout(() => {
       backTimer = null
-      void setScene(target)
+      if (!stillOnVerseScene(obsState())) return
+      setScene(target).catch(() => undefined)
     }, OUT_MS)
   }
   time.end()
@@ -88,5 +148,5 @@ export function blankAir(): AirState {
 export function resetAir(): void {
   cancelBack()
   hideOverlay()
-  update({ onAir: false, since: null, previousScene: null })
+  update({ onAir: false, since: null, previousScene: null, notice: null })
 }

@@ -16,6 +16,12 @@ const store = new Store<Settings>({ name: 'ajustes', defaults: DEFAULT_SETTINGS 
 
 let cache: Settings | null = null
 
+const listeners = new Set<(next: Settings) => void>()
+
+export function onSettings(listener: (next: Settings) => void): void {
+  listeners.add(listener)
+}
+
 function read(): Settings {
   return {
     ...DEFAULT_SETTINGS,
@@ -34,5 +40,6 @@ export function setSettings(patch: Partial<Settings>): Settings {
   const next: Settings = { ...current, ...patch, obs: { ...current.obs, ...patch.obs } }
   store.set(next)
   cache = next
+  for (const listener of listeners) listener(next)
   return next
 }

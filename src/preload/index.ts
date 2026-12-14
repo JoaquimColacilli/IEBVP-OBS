@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { VersiculosApi, Unsubscribe } from '@shared/api'
-import type { AirState, ObsState, OverlayState, UpdateState } from '@shared/types'
+import type { AirState, ObsState, OverlayState, Settings, UpdateState } from '@shared/types'
 
 function subscribe<T>(channel: string, listener: (payload: T) => void): Unsubscribe {
   const handler = (_event: IpcRendererEvent, payload: T): void => listener(payload)
@@ -58,7 +58,8 @@ const api: VersiculosApi = {
   onObsState: (listener) => subscribe<ObsState>('obs:state', listener),
   onAirState: (listener) => subscribe<AirState>('air:state', listener),
   onOverlayState: (listener) => subscribe<OverlayState>('overlay:state', listener),
-  onUpdateState: (listener) => subscribe<UpdateState>('update:state', listener)
+  onUpdateState: (listener) => subscribe<UpdateState>('update:state', listener),
+  onSettings: (listener) => subscribe<Settings>('settings:state', listener)
 }
 
 contextBridge.exposeInMainWorld('versiculos', api)

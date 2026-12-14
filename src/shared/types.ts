@@ -94,6 +94,7 @@ export interface AirState {
   since: number | null
   passage: Passage | null
   previousScene: string | null
+  notice: string | null
 }
 
 export type UpdateStatus = 'inactivo' | 'buscando' | 'descargando' | 'listo' | 'error'

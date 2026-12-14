@@ -29,7 +29,13 @@ const EMPTY_OBS: ObsState = {
   scenes: []
 }
 
-const EMPTY_AIR: AirState = { onAir: false, since: null, passage: null, previousScene: null }
+const EMPTY_AIR: AirState = {
+  onAir: false,
+  since: null,
+  passage: null,
+  previousScene: null,
+  notice: null
+}
 const EMPTY_OVERLAY: OverlayState = { running: false, port: 0, url: '', clients: 0, error: null }
 const EMPTY_UPDATE: UpdateState = {
   status: 'inactivo',
@@ -100,7 +106,8 @@ export default function App(): React.JSX.Element | null {
       api.onObsState(setObs),
       api.onAirState(setAir),
       api.onOverlayState(setOverlay),
-      api.onUpdateState(setUpdate)
+      api.onUpdateState(setUpdate),
+      api.onSettings(setSettings)
     ]
     return () => off.forEach((unsubscribe) => unsubscribe())
   }, [])

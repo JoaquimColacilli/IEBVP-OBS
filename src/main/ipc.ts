@@ -11,7 +11,7 @@ import type {
 import { airState, blankAir, goBack, goLive, onAirState, previewAir, resetAir } from './air'
 import { defaultVersion, hasVersion, listBooks, listVersions } from './bible/library'
 import { search } from './bible/reference'
-import { getSettings, setSettings } from './config'
+import { getSettings, onSettings, setSettings } from './config'
 import {
   autoConfigure,
   connectObs,
@@ -33,7 +33,7 @@ let paths: OverlayPaths | null = null
 
 function broadcast(
   channel: string,
-  payload: ObsState | AirState | OverlayState | UpdateState
+  payload: ObsState | AirState | OverlayState | UpdateState | Settings
 ): void {
   for (const window of BrowserWindow.getAllWindows()) window.webContents.send(channel, payload)
 }
@@ -50,6 +50,7 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
   onAirState((state) => broadcast('air:state', state))
   onOverlayState((state) => broadcast('overlay:state', state))
   onUpdateState((state) => broadcast('update:state', state))
+  onSettings((settings) => broadcast('settings:state', settings))
 
   ipcMain.handle('settings:get', () => getSettings())
 

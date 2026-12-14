@@ -64,4 +64,5 @@ export interface VersiculosApi {
   onAirState(listener: (state: AirState) => void): Unsubscribe
   onOverlayState(listener: (state: OverlayState) => void): Unsubscribe
   onUpdateState(listener: (state: UpdateState) => void): Unsubscribe
+  onSettings(listener: (settings: Settings) => void): Unsubscribe
 }

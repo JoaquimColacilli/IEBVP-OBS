@@ -1,5 +1,6 @@
 import { OBSWebSocket } from 'obs-websocket-js'
 import type { AutoConfigureResult, ObsSettings, ObsState } from '@shared/types'
+import { getSettings, setSettings } from '../config'
 import { onOverlayState, overlayState } from '../overlay/server'
 
 const BACKOFF = [1000, 2000, 4000, 8000, 15000]
@@ -31,6 +32,7 @@ let reloadTimer: NodeJS.Timeout | null = null
 let reloads = 0
 
 const listeners = new Set<(next: ObsState) => void>()
+const renameListeners = new Set<(from: string, to: string) => void>()
 
 export function obsState(): ObsState {
   return state
@@ -38,6 +40,10 @@ export function obsState(): ObsState {
 
 export function onObsState(listener: (next: ObsState) => void): void {
   listeners.add(listener)
+}
+
+export function onSceneRenamed(listener: (from: string, to: string) => void): void {
+  renameListeners.add(listener)
 }
 
 function update(patch: Partial<ObsState>): void {
@@ -193,6 +199,21 @@ obs.on('ConnectionClosed', () => {
 
 obs.on('CurrentProgramSceneChanged', (event) => {
   update({ currentScene: event.sceneName })
+})
+
+obs.on('SceneNameChanged', (event) => {
+  const from = event.oldSceneName
+  const to = event.sceneName
+  for (const listener of renameListeners) listener(from, to)
+  const settings = getSettings()
+  const patch: Partial<typeof settings> = {}
+  if (settings.sceneName === from) patch.sceneName = to
+  if (settings.returnScene === from) patch.returnScene = to
+  if (Object.keys(patch).length) setSettings(patch)
+  update({
+    scenes: state.scenes.map((name) => (name === from ? to : name)),
+    currentScene: state.currentScene === from ? to : state.currentScene
+  })
 })
 
 obs.on('SceneListChanged', (event) => {

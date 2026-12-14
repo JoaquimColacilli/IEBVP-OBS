@@ -196,6 +196,8 @@ export default function Principal(props: Props): React.JSX.Element {
           </>
         ) : miss ? (
           <span>Sin coincidencias para esa referencia.</span>
+        ) : air.notice ? (
+          <span role="status">{air.notice}</span>
         ) : (
           <span>Escribí una referencia y presioná Enter.</span>
         )}
