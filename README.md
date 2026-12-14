@@ -12,7 +12,7 @@ Browser Source.
 ## Stack
 
 - **Electron** scaffoldeado con [electron-vite](https://electron-vite.org) (main / preload / renderer con HMR).
-- **React + TypeScript** en el renderer, sobre las variables de `design-reference/tokens.css`. Sin Tailwind ni UI kits.
+- **React + TypeScript** en el renderer, con CSS propio sobre tokens. Sin Tailwind ni UI kits.
 - **obs-websocket-js** en el main para hablar con OBS (protocolo v5, puerto 4455).
 - **express + ws** en el main para servir el overlay y pushearle el versículo en tiempo real.
 - **bible-passage-reference-parser** (build `es`) para parsear referencias.
@@ -221,17 +221,18 @@ no está conectada la recarga.
 ## Estructura
 
 ```
-├── design-reference/          bundle de diseño: fuente de verdad visual, no se modifica
+├── design-reference/          maqueta de la v1, congelada como historia
 ├── resources/
 │   ├── bibles/                RVR1960.json, NVI.json, RVR1909.json + index.json
 │   ├── fonts/                 woff2 locales + fonts.css
-│   ├── overlay/               la página que sirve express y muestra OBS
-│   └── tokens.css             copia literal de design-reference/tokens.css
+│   └── overlay/               la página que sirve express y muestra OBS
+│       ├── tokens.css         tokens del overlay (--ov-*), compatibles con Chromium 103
+│       ├── ov.css             el overlay en sí: lo usan OBS y la preview de la app
+│       └── overlay.css        solo la página: fondo transparente y escalado
 ├── scripts/
 │   ├── books.mjs              tabla canónica de los 66 libros en español
 │   ├── build-bibles.mjs       baja y normaliza las biblias
-│   ├── build-fonts.mjs        baja los woff2 de Google Fonts
-│   └── sync-design.mjs        copia los tokens del bundle de diseño
+│   └── build-fonts.mjs        baja los woff2 de Google Fonts
 └── src/
     ├── main/
     │   ├── air.ts             flujo AL AIRE / VOLVER
@@ -320,8 +321,9 @@ y ofrece _Juan 3:16_, _Juan 3:11_ y _Juan 11:6_.
 
 ## Overlay
 
-`resources/overlay/` es la adaptación de `design-reference/overlay/overlay.html`: mismo CSS,
-mismos estados y mismos timings, sin la barra de revisión. La app no manipula el DOM del
+`resources/overlay/` nació de `design-reference/overlay/overlay.html`. Su CSS está en un solo
+lugar: `ov.css` sobre los tokens `--ov-*` de `tokens.css`, y la preview de la app importa esos
+mismos dos archivos, así que lo que se ve en la app es lo que sale en OBS. La app no manipula el DOM del
 overlay: le manda mensajes por websocket (`contenido`, `mostrar`, `ocultar`, y `estado` al
 conectarse) y la página aplica las clases `is-visible` / `is-leaving`.
 

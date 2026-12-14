@@ -675,7 +675,7 @@
       }
     ],
     "dos": [
-      "Do usar los tokens de `resources/tokens.css` para todo color, tamaño, radio y sombra.",
+      "Do usar los tokens de `src/renderer/src/styles/tokens.css` (app) y `resources/overlay/tokens.css` (overlay) para todo color, tamaño, radio y sombra.",
       "Do reservar la familia `live` para lo que está al aire.",
       "Do usar Spectral para el texto bíblico y los títulos, y Plex para los controles.",
       "Do acompañar cada estado de color con una palabra.",

@@ -8,21 +8,28 @@ Biblias en JSON embebido (`resources/bibles/`), sin módulos nativos.
 
 ## Scripts
 
-| Comando                           | Qué hace                                                     |
-| --------------------------------- | ------------------------------------------------------------ |
-| `npm run dev`                     | app en desarrollo con HMR                                    |
-| `npm run build`                   | typecheck + build de los tres procesos                       |
-| `npm run typecheck`               | `tsc` sobre node y web                                       |
-| `npm run lint` / `npm run format` | eslint / prettier                                            |
-| `node scripts/build-bibles.mjs`   | baja y normaliza las biblias a `resources/bibles/`           |
-| `node scripts/build-fonts.mjs`    | baja los `.woff2` a `resources/fonts/`                       |
-| `node scripts/sync-design.mjs`    | copia `design-reference/tokens.css` a `resources/tokens.css` |
+| Comando                           | Qué hace                                           |
+| --------------------------------- | -------------------------------------------------- |
+| `npm run dev`                     | app en desarrollo con HMR                          |
+| `npm run build`                   | typecheck + build de los tres procesos             |
+| `npm run typecheck`               | `tsc` sobre node y web                             |
+| `npm run lint` / `npm run format` | eslint / prettier                                  |
+| `node scripts/build-bibles.mjs`   | baja y normaliza las biblias a `resources/bibles/` |
+| `node scripts/build-fonts.mjs`    | baja los `.woff2` a `resources/fonts/`             |
 
-## design-reference/
+## Diseño
 
-Es la fuente de verdad visual y **no se modifica**. Cualquier cambio de estilo sale de ahí:
-`tokens.css` se copia tal cual, el CSS de componentes está unificado en
-`src/renderer/src/styles/app.css` y el overlay de producción vive en `resources/overlay/`.
+La fuente de verdad visual es el código junto con `DESIGN.md`. Hay dos capas de tokens que no se
+mezclan:
+
+- **Overlay:** `resources/overlay/tokens.css` (todo con prefijo `--ov-`) y `resources/overlay/ov.css`.
+  Es el único CSS del overlay: lo sirve el server a OBS y lo importa la app para la preview, así que
+  lo que se ve en la preview es lo que sale al aire. Tiene que andar en Chromium 103 (OBS 30): nada
+  de `color-mix()`, `light-dark()`, nesting ni container queries ahí.
+- **App:** `src/renderer/src/styles/tokens.css` y el resto de `src/renderer/src/styles/`. Corre en el
+  Chromium de Electron, así que puede usar CSS moderno.
+
+`design-reference/` es la maqueta de la v1: queda congelada como historia y no se modifica ni se usa.
 `design-reference/` y `resources/bibles/` están en `.prettierignore`: no se formatean.
 
 ## Git

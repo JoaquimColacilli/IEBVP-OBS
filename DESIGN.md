@@ -193,8 +193,9 @@ components:
 # Design System: Versículos IEBVP
 
 Estado del sistema tal como está implementado en la v1.2.1, documentado el 14/12/2026 antes de
-la revisión de UX y apariencia. Los tokens viven en `resources/tokens.css`, que también se sirve
-al overlay de OBS. `design-reference/` queda como referencia histórica de la v1.
+la revisión de UX y apariencia. Los tokens de la app viven en `src/renderer/src/styles/tokens.css`
+y los del overlay en `resources/overlay/tokens.css`. `design-reference/` queda como referencia
+histórica de la v1.
 
 ## Overview
 
@@ -413,7 +414,7 @@ debajo y el crédito a 64px del borde inferior. Entra en 420ms con una subida de
 
 ### Do:
 
-- **Do** usar los tokens de `resources/tokens.css` para todo color, tamaño, radio y sombra.
+- **Do** usar los tokens de `src/renderer/src/styles/tokens.css` (app) y `resources/overlay/tokens.css` (overlay) para todo color, tamaño, radio y sombra.
 - **Do** reservar la familia `live` para lo que está al aire.
 - **Do** usar Spectral para el texto bíblico y los títulos, y Plex para los controles.
 - **Do** acompañar cada estado de color con una palabra.

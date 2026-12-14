@@ -5,5 +5,4 @@ package-lock.json
 design-reference
 resources/bibles
 resources/fonts
-resources/tokens.css
 scripts/.cache

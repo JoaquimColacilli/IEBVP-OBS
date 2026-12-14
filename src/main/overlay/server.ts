@@ -14,7 +14,6 @@ const RETRYABLE = new Set(['EADDRINUSE', 'EACCES'])
 export interface OverlayPaths {
   overlayDir: string
   fontsDir: string
-  tokensFile: string
 }
 
 let server: Server | null = null
@@ -66,9 +65,6 @@ function build(current: OverlayPaths): Built {
   })
   app.get('/overlay', (_request, response) => {
     response.sendFile(join(current.overlayDir, 'overlay.html'))
-  })
-  app.get('/tokens.css', (_request, response) => {
-    response.sendFile(current.tokensFile)
   })
   app.use('/fonts', express.static(current.fontsDir))
   app.use(express.static(current.overlayDir))

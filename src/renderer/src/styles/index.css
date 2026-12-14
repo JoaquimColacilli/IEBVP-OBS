@@ -1,3 +1,5 @@
 @import '../../../../resources/fonts/fonts.css';
-@import '../../../../resources/tokens.css';
+@import '../../../../resources/overlay/tokens.css';
+@import '../../../../resources/overlay/ov.css';
+@import './tokens.css';
 @import './app.css';

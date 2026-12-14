@@ -63,8 +63,7 @@ async function start(): Promise<void> {
 
   const paths: OverlayPaths = {
     overlayDir: resourcePath('overlay'),
-    fontsDir: resourcePath('fonts'),
-    tokensFile: resourcePath('tokens.css')
+    fontsDir: resourcePath('fonts')
   }
 
   registerIpc(paths)
