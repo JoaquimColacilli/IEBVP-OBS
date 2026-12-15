@@ -18,8 +18,10 @@
   var debug = location.search.indexOf('debug=1') >= 0
   var phase = 'hidden'
   var pending = null
+  var chosen = null
   var revealAfterLeave = false
   var leaveTimer = null
+  var reveals = 0
 
   function log(text) {
     if (debug) console.info('[overlay] ' + text)
@@ -81,9 +83,10 @@
 
   function revealNextFrame() {
     phase = 'revealing'
+    var mine = ++reveals
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
-        if (phase === 'revealing') reveal()
+        if (phase === 'revealing' && mine === reveals) reveal()
       })
     })
   }
@@ -92,11 +95,20 @@
     leaveTimer = null
     ov.classList.remove('is-leaving')
     phase = 'hidden'
-    var changed = flush()
-    if (!revealAfterLeave) return
+    var next = chosen
+    chosen = null
+    if (!revealAfterLeave) {
+      if (!pending) pending = next
+      flush()
+      return
+    }
     revealAfterLeave = false
-    if (changed) revealNextFrame()
-    else reveal()
+    if (!next) {
+      reveal()
+      return
+    }
+    render(next)
+    revealNextFrame()
   }
 
   function leave() {
@@ -110,7 +122,7 @@
   function stage(passage) {
     if (!passage) return
     pending = passage
-    if (phase === 'hidden' || phase === 'revealing') flush()
+    if (phase === 'hidden') flush()
   }
 
   function show() {
@@ -119,12 +131,22 @@
       else reveal()
       return
     }
+    if (phase === 'revealing') {
+      if (flush()) revealNextFrame()
+      return
+    }
     if (phase === 'leaving') {
-      if (pending) revealAfterLeave = true
+      if (pending) {
+        chosen = pending
+        pending = null
+      }
+      if (chosen) revealAfterLeave = true
       else reveal()
       return
     }
-    if (phase === 'revealing' || !pending) return
+    if (!pending) return
+    chosen = pending
+    pending = null
     revealAfterLeave = true
     leave()
   }
@@ -133,6 +155,7 @@
     revealAfterLeave = false
     if (phase === 'revealing') {
       phase = 'hidden'
+      flush()
       return
     }
     if (phase === 'visible') leave()
@@ -141,6 +164,7 @@
   function sync(message) {
     cancelLeave()
     revealAfterLeave = false
+    chosen = null
     pending = message.passage
     flush()
     if (message.visible) {

@@ -434,9 +434,11 @@ van por fuera.
 
 Si el versículo cambia estando al aire, la página hace la salida (280 ms), recién ahí pinta el
 nuevo y hace la entrada: nunca reemplazo en caliente, y el texto no cambia mientras se
-desvanece. Esa espera vive en el overlay, no en el handler del click. VOLVER manda `ocultar` y
-restaura la escena 300 ms después, cuando terminó la salida. Un cambio de color o de fondo al
-aire se hace con un fundido de la capa del fondo, sin sacar el texto.
+desvanece. Esa espera vive en el overlay, no en el handler del click. Lo que va a entrar queda
+fijado cuando llega `mostrar`: si en esa espera la vista previa manda otro `contenido`, queda
+cargado para el AL AIRE siguiente y no reemplaza al que se mandó, como pasaba en la 1.2.1.
+VOLVER manda `ocultar` y restaura la escena 300 ms después, cuando terminó la salida. Un cambio
+de color o de fondo al aire se hace con un fundido de la capa del fondo, sin sacar el texto.
 
 **Tamaños.** El versículo usa uno de tres escalones según el largo del texto: 88, 72 o 60 px en
 el lienzo de 1080 de alto, y 64 px en la franja. La medición usa el mismo CSS del overlay en un

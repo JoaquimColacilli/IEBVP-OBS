@@ -45,6 +45,7 @@ Bajá **`versiculos-iebvp-1.3.0-setup.exe`** y abrilo. Se instala para tu usuari
 - `Ctrl + +`, `Ctrl + −` y `Ctrl + 0` agrandan, achican o devuelven la app a su tamaño.
 - Los avisos de OBS y de la app están escritos más claro y te dicen qué tocar para arreglar cada cosa.
 - Si un archivo de ajustes se daña, la app abre igual con los valores de fábrica.
+- Con algo al aire, si mandás otra cita y enseguida cambiás la vista previa, sale la que mandaste. En la 1.2.1, si lo hacías en menos de medio segundo, salía la de la vista previa.
 
 ### Si algo falla un domingo
 
