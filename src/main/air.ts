@@ -17,6 +17,7 @@ let state: AirState = {
 let backTimer: NodeJS.Timeout | null = null
 let verseScene = ''
 let confirming = false
+let recent: string[] = []
 
 const listeners = new Set<(next: AirState) => void>()
 
@@ -87,12 +88,23 @@ function returnTarget(settings: Settings): string | null {
   return settings.returnMode === 'fija' ? settings.returnScene || null : state.previousScene
 }
 
+function remember(scene: string): void {
+  if (recent[0] === scene) return
+  recent = [scene, ...recent.filter((name) => name !== scene)].slice(0, 8)
+}
+
+function lastOutside(scene: string): string | null {
+  return recent.find((name) => name !== scene) ?? null
+}
+
 onSceneRenamed((from, to) => {
   if (verseScene === from) verseScene = to
+  recent = recent.map((name) => (name === from ? to : name))
   if (state.previousScene === from) update({ previousScene: to })
 })
 
 onObsState((obs) => {
+  if (obs.status === 'conectado' && obs.currentScene) remember(obs.currentScene)
   if (!state.onAir || obs.status !== 'conectado' || !obs.currentScene) return
   if (obs.currentScene === verseScene || confirming) return
   confirming = true
@@ -133,7 +145,9 @@ export async function goLive(incoming: Passage, settings: Settings): Promise<Air
     return state
   }
 
-  const previousScene = obsState().currentScene
+  const current = obsState().currentScene
+  if (current) remember(current)
+  const previousScene = lastOutside(settings.sceneName)
   verseScene = settings.sceneName
   try {
     await withTimeout(setScene(settings.sceneName), SCENE_TIMEOUT)

@@ -120,7 +120,8 @@ previa hasta que se presione AL AIRE) y un pasaje que no entra no sale.
 **VOLVER.** Saca el texto y devuelve OBS a la escena anterior (o a la escena fija, según
 Configuración). Si en el medio el operador cambió de escena a mano en OBS, la app lo nota: el
 versículo sale del aire con un aviso y VOLVER ya no toca la escena que se eligió en OBS. VOLVER
-también cancela un cambio de versículo que esté en curso.
+siempre sale de la escena del versículo: si OBS ya estaba en ella al emitir, vuelve a la última
+escena que se usó antes. También cancela un cambio de versículo que esté en curso.
 
 **Ocultar texto.** Con algo al aire aparece el botón _Ocultar texto_: saca el texto y deja la
 escena del versículo con el fondo, sin volver a la cámara. Desde ahí `Enter` emite la cita del
@@ -235,8 +236,8 @@ _Como Windows_. Cambia solo esta ventana; el versículo en el stream se ve igual
    aire no se puede recrear: primero hay que volver.
 
 4. Elegir qué hace **VOLVER**: restaurar la escena que estaba activa antes de emitir (default)
-   o ir siempre a una escena fija. La escena de retorno se captura en el momento de emitir, así
-   que conviene sacar el versículo al aire desde la escena del culto y no desde la del versículo.
+   o ir siempre a una escena fija. La escena de retorno se captura en el momento de emitir y
+   nunca es la del versículo: si OBS ya estaba en esa escena, se toma la última que se usó antes.
 
 Esos dos tildes son la diferencia entre una transición fluida y un freezazo: con cualquiera de
 los dos activado, OBS levanta el Chromium embebido recién al cambiar a la escena y paga la
@@ -478,7 +479,9 @@ Corriendo `npm run dev` la app loguea los tiempos de cada paso:
 - **Ocultar texto es un botón propio.** Antes lo hacía _Limpiar_ estando al aire, un enlace
   pensado para el buscador que en vivo tenía otro efecto.
 - **Seguir a OBS.** Si el operador cambia de escena en OBS con el versículo al aire, la app lo
-  toma como que el versículo salió, y VOLVER no le pisa la escena elegida.
+  toma como que el versículo salió, y VOLVER no le pisa la escena elegida. Y VOLVER siempre
+  sale de la escena del versículo: si se emitía estando ya en ella (a mano, o con AL AIRE
+  enseguida después de VOLVER), antes se quedaba ahí con la escena vacía.
 - **Composiciones: pantalla, franja y velo.** La franja es una banda abajo, dentro de la zona
   segura del lienzo, con el texto a 64 px: deja ver al predicador y se sigue leyendo en un
   celular. El velo cubre todo con la cámara atenuada y es la que más se lee. La franja es la
