@@ -56,8 +56,10 @@ conexión.
 `Esc`, `↑` `↓` y `Alt + ←` `→` actúan solo con el foco en el buscador o fuera de los controles.
 Con el foco en un botón, una lista o un campo, `Esc` primero devuelve el foco al buscador y las
 flechas hacen lo suyo en ese control, así que recorrer la cola con el teclado, elegir versión o
-pegar una lista nunca dispara nada al aire. `Ctrl + F` y `Ctrl + Enter` funcionan siempre. El
-botón `?` junto a los atajos muestra la lista completa.
+pegar una lista nunca dispara nada al aire. `Ctrl + F` y `Ctrl + Enter` funcionan siempre. En
+Configuración, `Esc` también hace VOLVER y te trae a la consola; si estás en un campo, el primer
+`Esc` sale del campo y el segundo hace VOLVER. El botón `?` junto a los atajos muestra la lista
+completa.
 
 ## Durante el culto
 

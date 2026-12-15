@@ -536,7 +536,8 @@ export default function App(): React.JSX.Element | null {
     [air.onAir, capturar, obs.status, save, settings]
   )
 
-  const onConsole = Boolean(settings?.wizardDone) && !showConfig
+  const ready = Boolean(settings?.wizardDone)
+  const onConsole = ready && !showConfig
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -546,7 +547,7 @@ export default function App(): React.JSX.Element | null {
         focusSearch()
         return
       }
-      if (!onConsole) return
+      if (!ready) return
       if (document.querySelector(':modal, :popover-open')) return
       const target = event.target instanceof HTMLElement ? event.target : null
       if (target?.closest('dialog[open], [popover]')) return
@@ -562,10 +563,11 @@ export default function App(): React.JSX.Element | null {
       if (event.key === 'Escape') {
         event.preventDefault()
         if (free) void goBack()
-        else focusSearch(false)
+        else if (onConsole) focusSearch(false)
+        else target?.blur()
         return
       }
-      if (!free || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (!onConsole || !free || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault()
         stepVerse(event.key === 'ArrowRight' ? 1 : -1)
@@ -579,7 +581,7 @@ export default function App(): React.JSX.Element | null {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [focusSearch, goBack, goLive, onConsole, step, stepVerse])
+  }, [focusSearch, goBack, goLive, onConsole, ready, step, stepVerse])
 
   const test = useCallback(async (next: ObsSettings) => {
     const state = await window.versiculos.obs.connect(next)

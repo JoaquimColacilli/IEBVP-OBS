@@ -6,7 +6,7 @@ Bajá **`versiculos-iebvp-1.3.0-setup.exe`** y abrilo. Se instala para tu usuari
 
 ### Lo que hacés de memoria y ahora cambia
 
-**`Esc`, `↑` `↓` y `Alt + ←` `→` andan desde el buscador.** Si quedaste parado en un botón, en una cita de la cola o en la lista de versiones, el primer `Esc` te trae de vuelta al buscador y el segundo hace VOLVER. Así, elegir una versión o recorrer la cola con el teclado nunca saca nada al aire sin querer. `Ctrl + F` y `Ctrl + Enter` andan siempre.
+**`Esc`, `↑` `↓` y `Alt + ←` `→` andan desde el buscador.** Si quedaste parado en un botón, en una cita de la cola o en la lista de versiones, el primer `Esc` te trae de vuelta al buscador y el segundo hace VOLVER. Así, elegir una versión o recorrer la cola con el teclado nunca saca nada al aire sin querer. `Ctrl + F` y `Ctrl + Enter` andan siempre. En Configuración, `Esc` también hace VOLVER; si estás escribiendo en un campo, el primero sale del campo.
 
 **Cambiar la versión no saca nada al aire.** Si estás al aire y cambiás de versión, la cita en la versión nueva queda en la vista previa hasta que apretes AL AIRE.
 
