@@ -14,6 +14,7 @@ Biblias en JSON embebido (`resources/bibles/`), sin módulos nativos.
 | `npm run build`                   | typecheck + build de los tres procesos             |
 | `npm run typecheck`               | `tsc` sobre node y web                             |
 | `npm run lint` / `npm run format` | eslint / prettier                                  |
+| `npm test`                        | tests unitarios de `test/` con `node --test`       |
 | `node scripts/build-bibles.mjs`   | baja y normaliza las biblias a `resources/bibles/` |
 | `node scripts/build-fonts.mjs`    | baja los `.woff2` a `resources/fonts/`             |
 
