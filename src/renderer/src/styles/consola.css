@@ -443,12 +443,12 @@
 }
 
 @container monitor (max-width: 560px) {
-  .monitor-barra:has(.segmentos) .monitor-boton {
+  .monitor-boton {
     width: var(--objetivo);
     padding: 0;
     justify-content: center;
   }
-  .monitor-barra:has(.segmentos) .monitor-boton-texto {
+  .monitor-boton-texto {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -497,11 +497,25 @@
 }
 
 .monitor-ref {
+  display: flex;
   min-width: 0;
   overflow: hidden;
   color: var(--tinta-2);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.monitor-cita {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.monitor-version {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
 }
 
 .monitor-comp {

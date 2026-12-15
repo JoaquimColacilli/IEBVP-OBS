@@ -63,7 +63,8 @@ export default function Monitor(props: Props): React.JSX.Element {
         </span>
         {framed && (
           <span className="monitor-ref">
-            {framed.reference} · {framed.version}
+            <span className="monitor-cita">{framed.reference}</span>
+            <span className="monitor-version"> · {framed.version}</span>
           </span>
         )}
         <span className="monitor-comp">
