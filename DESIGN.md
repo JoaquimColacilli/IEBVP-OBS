@@ -692,6 +692,8 @@ modo compacto, que en compacto muestra el ícono de ampliar.
 - **Disabled:** hundido con borde `linea-fuerte` y texto `tinta-3`.
 - **Icono:** cuadrado transparente de 32px, o de 24px en filas y diálogos.
 - **Link:** texto `arcilla-texto` subrayado, sin caja, de 24px de alto.
+- **En filas de acciones:** el texto va en una línea, pero si el botón no entra (zoom al 200 % en
+  la ventana más angosta) pasa a dos líneas en vez de ensanchar la tarjeta.
 
 ### Buscador
 

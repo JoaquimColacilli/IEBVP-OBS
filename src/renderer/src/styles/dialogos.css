@@ -432,6 +432,12 @@
   }
 }
 
+@container fondo (max-width: 15rem) {
+  .fondo .muestras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @container fondo (min-width: 40rem) {
   .fondo .muestras {
     grid-template-columns: repeat(7, minmax(0, 1fr));
