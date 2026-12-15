@@ -135,9 +135,9 @@ export default function BookBrowser({ ref, books, onPick }: Props): React.JSX.El
           <span className="libros-ayuda" aria-live="polite">
             {range
               ? anchor
-                ? `Desde ${anchor}: elegí el final`
-                : 'Elegí el primer versículo'
-              : 'Shift + clic también elige un rango'}
+                ? `Desde el ${anchor}. Ahora tocá el último`
+                : 'Tocá el primer versículo'
+              : 'Con Shift + clic también elegís un rango'}
           </span>
         </div>
       )}

@@ -150,13 +150,17 @@ function miss(query: string, detail: string, candidates: Candidate[] = []): Sear
 
 function diagnose(bible: Bible, query: string): SearchResult {
   const match = findBook(bible, query)
-  if (!match) return miss(query, 'No reconocimos el libro de esa referencia.')
+  if (!match)
+    return miss(
+      query,
+      'No reconocemos el libro. Probá escribirlo completo, por ejemplo 1 Corintios.'
+    )
   const { book, rest } = match
   const numbers = rest.filter((token) => /^\d+$/.test(token)).map(Number)
   if (!numbers.length) {
     return miss(
       query,
-      `${book.name} tiene ${book.chapters.length} capítulos: agregá capítulo y versículo.`
+      `${book.name} tiene ${book.chapters.length} capítulos. Agregá el capítulo y el versículo, por ejemplo ${book.name} 1:1.`
     )
   }
   const [chapter, verse] = numbers
@@ -180,14 +184,14 @@ function diagnose(bible: Bible, query: string): SearchResult {
 export async function search(query: string, versionId: string): Promise<SearchResult> {
   const bible = await loadBible(versionId)
   const trimmed = query.trim()
-  if (!trimmed) return miss(query, 'Escribí una referencia y presioná Enter.')
+  if (!trimmed) return miss(query, 'Escribí una cita y apretá Enter.')
 
   const entity = parser.parse(trimmed).parsed_entities()[0]?.entities?.[0]
   if (entity?.start && entity.end) {
     const book = osisIndex(bible).get(entity.start.b)
     if (book) {
       if (entity.end.c !== entity.start.c) {
-        return miss(query, 'Elegí un rango dentro de un mismo capítulo.')
+        return miss(query, 'El rango tiene que quedar dentro de un mismo capítulo.')
       }
       const passage = buildPassage(bible, book, entity.start.c, entity.start.v, entity.end.v)
       if (passage) return { ok: true, passage }

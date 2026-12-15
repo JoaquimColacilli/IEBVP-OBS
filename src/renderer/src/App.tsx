@@ -493,8 +493,8 @@ export default function App(): React.JSX.Element | null {
     const done = total - missing.length
     setAvisoCola(
       missing.length
-        ? `Se restauraron ${done} de ${total} citas.`
-        : `Cola restaurada: ${total === 1 ? '1 cita' : `${total} citas`}.`
+        ? `Volvieron ${done} de ${total} citas.`
+        : `Volvió la cola, con ${total === 1 ? '1 cita' : `${total} citas`}.`
     )
     focusSearch(false)
   }, [focusSearch, guardada])
@@ -587,10 +587,9 @@ export default function App(): React.JSX.Element | null {
   const autoconfigure = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
     try {
       const done = await window.versiculos.obs.autoconfigure()
-      const scene = done.createdScene ? 'escena creada' : 'escena existente'
-      const input = done.createdInput ? 'Browser Source creada' : 'Browser Source actualizada'
       const size = `${done.canvas.width}×${done.canvas.height}`
-      return { ok: true, message: `${done.sceneName}: ${scene}, ${input} a ${size}` }
+      const hecho = done.createdScene ? 'Se creó' : 'Se actualizó'
+      return { ok: true, message: `Listo. ${hecho} la escena «${done.sceneName}», a ${size}.` }
     } catch (cause) {
       return { ok: false, message: messageOf(cause) }
     }

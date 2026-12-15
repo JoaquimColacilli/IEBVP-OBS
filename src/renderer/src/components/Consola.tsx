@@ -82,8 +82,10 @@ function Aviso(props: Props): React.JSX.Element | null {
     return (
       <div className="aviso" role="status">
         <p>
-          <strong>Sin OBS.</strong>{' '}
-          {obs.status === 'conectando' ? 'Conectando…' : 'Podés buscar, pero no emitir.'}
+          <strong>OBS no está conectado.</strong>{' '}
+          {obs.status === 'conectando'
+            ? 'Conectando…'
+            : 'Podés buscar igual, pero no sacar nada al aire.'}
         </p>
         <button className="btn is-small" type="button" onClick={props.onSettings}>
           Configurar
@@ -95,7 +97,7 @@ function Aviso(props: Props): React.JSX.Element | null {
     return (
       <div className="aviso is-alert" role="alert">
         <p>
-          <strong>El overlay no está conectado en OBS.</strong> AL AIRE queda bloqueado.
+          <strong>OBS no tiene cargado el overlay.</strong> Hasta que lo cargue, AL AIRE no anda.
         </p>
         <button
           className="btn is-small"
@@ -158,7 +160,7 @@ function Estado(props: Props): React.JSX.Element {
     ) : (
       <>
         <strong>{staged.reference} no entra entero en pantalla.</strong> Partilo en {blocked.length}{' '}
-        para emitirlo.
+        partes para sacarlo al aire.
       </>
     )
     actions = (
@@ -174,7 +176,7 @@ function Estado(props: Props): React.JSX.Element {
         <strong>
           {staged.reference} · {staged.version}
         </strong>{' '}
-        sin emitir. Enter lo saca al aire.
+        todavía no salió. Enter lo saca al aire.
       </>
     )
   } else if (air.onAir && live && props.compact) {
@@ -194,7 +196,9 @@ function Estado(props: Props): React.JSX.Element {
       </>
     )
   } else if (air.onAir) {
-    message = <>Al aire sin texto. Enter emite la cita del buscador; VOLVER sale del aire.</>
+    message = (
+      <>Al aire con el texto oculto. Enter muestra la cita del buscador y VOLVER sale del aire.</>
+    )
   } else if (staged) {
     message = (
       <>
@@ -205,9 +209,9 @@ function Estado(props: Props): React.JSX.Element {
       </>
     )
   } else if (props.compact) {
-    message = <>Escribí una referencia y presioná Enter.</>
+    message = <>Escribí una cita y apretá Enter.</>
   } else {
-    message = <>Escribí una referencia, por ejemplo jn 3 16 o salmo 23, y presioná Enter.</>
+    message = <>Escribí una cita, por ejemplo jn 3 16 o salmo 23, y apretá Enter.</>
   }
 
   return (
@@ -259,9 +263,9 @@ export default function Consola(props: Props): React.JSX.Element {
   const canAir = connected && attached && staged !== null && !props.blocked && !repeat
 
   const airSub = !connected ? (
-    'Requiere OBS'
+    'Falta conectar OBS'
   ) : !attached ? (
-    'Overlay sin conectar'
+    'Falta cargar el overlay'
   ) : props.blocked ? (
     'No entra entero'
   ) : repeat && live ? (
@@ -383,7 +387,9 @@ export default function Consola(props: Props): React.JSX.Element {
             {air.onAir ? (
               <>
                 <span className="subacciones-texto">
-                  {air.passage ? 'Enter emite la cita del buscador' : 'Texto oculto en OBS'}
+                  {air.passage
+                    ? 'Enter muestra la cita del buscador'
+                    : 'El texto está oculto en OBS'}
                 </span>
                 <button
                   className="btn is-small"

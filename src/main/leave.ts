@@ -13,8 +13,8 @@ async function ask(window: BrowserWindow | null, action: LeaveAction): Promise<b
     title: 'Hay un versículo al aire',
     message: 'Hay un versículo al aire',
     detail: closing
-      ? 'Antes de cerrar, la app saca el texto del overlay y devuelve OBS a la escena anterior.'
-      : 'Antes de instalar la actualización, la app saca el texto del overlay y devuelve OBS a la escena anterior.',
+      ? 'Si cerrás, la app primero saca el versículo del aire, como si apretaras VOLVER.'
+      : 'Para instalar la actualización, la app primero saca el versículo del aire, como si apretaras VOLVER.',
     buttons: [
       closing ? 'Sacar del aire y cerrar' : 'Sacar del aire y actualizar',
       'Seguir al aire'

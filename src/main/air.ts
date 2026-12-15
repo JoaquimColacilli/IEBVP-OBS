@@ -44,7 +44,7 @@ function describe(cause: unknown): string {
 
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('OBS no respondió a tiempo')), ms)
+    const timer = setTimeout(() => reject(new Error('OBS tardó demasiado en contestar.')), ms)
     work.then(
       (value) => {
         clearTimeout(timer)
@@ -73,7 +73,7 @@ function checked(passage: Passage): Passage {
         .map((verse) => ({ number: Number(verse.number), text: String(verse.text ?? '') }))
         .filter((verse) => Number.isInteger(verse.number) && verse.number > 0 && verse.text)
     : []
-  if (!verses.length) throw new Error('El pasaje llegó vacío')
+  if (!verses.length) throw new Error('El pasaje llegó vacío.')
   const text = versesText(verses)
   const fit = FITS.includes(passage.fit) ? passage.fit : fitFor(text.length)
   return { ...passage, verses, text, html: versesHtml(verses), fit }
@@ -104,7 +104,7 @@ onObsState((obs) => {
       onAir: false,
       since: null,
       previousScene: null,
-      notice: `OBS pasó a la escena «${scene}», así que el versículo salió del aire.`
+      notice: `Se cambió a la escena «${scene}» en OBS, así que el versículo salió del aire.`
     })
   })
 })
@@ -116,9 +116,9 @@ export function previewAir(passage: Passage | null): void {
 
 export async function goLive(incoming: Passage, settings: Settings): Promise<AirState> {
   const passage = checked(incoming)
-  if (obsState().status !== 'conectado') throw new Error('OBS no está conectado')
+  if (obsState().status !== 'conectado') throw new Error('OBS no está conectado.')
   if (state.onAir && samePassage(state.passage, passage)) return state
-  if (overlayState().clients === 0) throw new Error('El overlay no está conectado en OBS')
+  if (overlayState().clients === 0) throw new Error('OBS no tiene cargado el overlay.')
   cancelBack()
 
   const time = track('al aire')
@@ -139,7 +139,7 @@ export async function goLive(incoming: Passage, settings: Settings): Promise<Air
     await withTimeout(setScene(settings.sceneName), SCENE_TIMEOUT)
   } catch (cause) {
     hideOverlay()
-    throw new Error(`OBS no pasó a la escena «${settings.sceneName}»: ${describe(cause)}`)
+    throw new Error(`OBS no pudo cambiar a la escena «${settings.sceneName}». ${describe(cause)}`)
   }
   time.step('escena')
   update({ onAir: true, since: Date.now(), passage, previousScene, notice: null })

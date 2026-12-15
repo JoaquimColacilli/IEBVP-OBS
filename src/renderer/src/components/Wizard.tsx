@@ -54,12 +54,12 @@ export default function Wizard(props: Props): React.JSX.Element {
           <div className="guia-cuerpo">
             <h2>Conectar con OBS</h2>
             {connected ? (
-              <p className="tarjeta-ayuda">Listo: la app ya habla con OBS.</p>
+              <p className="tarjeta-ayuda">Listo, la app ya está conectada con OBS.</p>
             ) : (
               <>
                 <p className="tarjeta-ayuda">
-                  En OBS, abrí <strong>Herramientas → Configuración del servidor WebSocket</strong>.
-                  No está en Ajustes.
+                  En OBS andá a <strong>Herramientas → Configuración del servidor WebSocket</strong>
+                  . Ojo, no está en Ajustes.
                 </p>
                 <ol className="guia-lista">
                   <li>
@@ -73,7 +73,7 @@ export default function Wizard(props: Props): React.JSX.Element {
                     preferís, borrala y escribí una propia.
                   </li>
                   <li>
-                    <strong>Aplicar</strong> y <strong>Aceptar</strong>. Después pegá los datos acá
+                    Tocá <strong>Aplicar</strong> y <strong>Aceptar</strong>, y pegá los datos acá
                     abajo.
                   </li>
                 </ol>
@@ -113,7 +113,7 @@ export default function Wizard(props: Props): React.JSX.Element {
             </div>
             {portError && (
               <p className="campo-error" role="alert">
-                El puerto tiene que ser un número entre 1 y 65535.
+                Tiene que ser un número entre 1 y 65535. Si no lo tocaste en OBS, es 4455.
               </p>
             )}
             <div className="fila-acciones">
@@ -139,20 +139,20 @@ export default function Wizard(props: Props): React.JSX.Element {
           </span>
           <div className="guia-cuerpo">
             <h2>Preparar la escena</h2>
-            <p className="tarjeta-ayuda">La app arma todo en OBS. No hace falta tocar nada.</p>
+            <p className="tarjeta-ayuda">
+              La app arma todo en OBS por vos. No tenés que tocar nada.
+            </p>
             <ul className="guia-lista is-plus">
               <li>
-                La escena <strong>{settings.sceneName}</strong>, al final de la lista de escenas.
+                Crea la escena <strong>{settings.sceneName}</strong>, al final de tu lista de
+                escenas.
               </li>
               <li>
-                La Browser Source <strong>{settings.inputName}</strong>, del tamaño del lienzo de
-                OBS{obs.canvas ? ` (${obs.canvas.width}×${obs.canvas.height})` : ''} y apuntando al
-                overlay de esta compu.
+                Adentro pone la fuente <strong>{settings.inputName}</strong>, que muestra el
+                versículo del tamaño de tu lienzo de OBS
+                {obs.canvas ? ` (${obs.canvas.width}×${obs.canvas.height})` : ''}.
               </li>
-              <li>
-                VOLVER regresa a la escena que estaba al aire cuando emitiste: sacá el versículo
-                desde la escena del culto.
-              </li>
+              <li>Cuando apretás VOLVER, OBS vuelve a la escena que estaba antes del versículo.</li>
             </ul>
             {manual ? (
               <div className="fila-acciones">
@@ -211,7 +211,7 @@ export default function Wizard(props: Props): React.JSX.Element {
               </div>
             )}
             <p className="dato">
-              <code>{overlay.url || 'El servidor del overlay no está escuchando'}</code>
+              <code>{overlay.url || 'El overlay no arrancó. Cerrá la app y volvé a abrirla.'}</code>
             </p>
             <p className="pastilla" role="status" data-estado={auto?.ok ? 'ok' : 'off'}>
               {auto?.message ?? ''}
@@ -226,8 +226,8 @@ export default function Wizard(props: Props): React.JSX.Element {
           <div className="guia-cuerpo">
             <h2>Listo para usar</h2>
             <p className="tarjeta-ayuda">
-              Buscá una referencia, mirá la vista previa y sacala al aire con Ctrl + Enter. Esc
-              vuelve a la escena anterior.
+              Buscá una cita, mirala en la vista previa y sacala al aire con Ctrl + Enter. Con Esc
+              volvés.
             </p>
             <div className="fila-acciones">
               <button
@@ -243,7 +243,7 @@ export default function Wizard(props: Props): React.JSX.Element {
         </li>
       </ol>
 
-      <p className="doc-pie">Todo esto se puede cambiar después en Configuración.</p>
+      <p className="doc-pie">Todo esto lo podés cambiar después en Configuración.</p>
     </main>
   )
 }

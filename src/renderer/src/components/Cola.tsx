@@ -71,7 +71,8 @@ function Importador(props: { onImport: Props['onImport']; onDone: () => void }):
   return (
     <div className="importador">
       <label className="importador-ayuda" htmlFor={fieldId}>
-        Pegá la lista del pastor, una referencia por línea. Acepta viñetas y numeración.
+        Pegá la lista del pastor, una cita por renglón. Si viene con viñetas o números, no pasa
+        nada.
       </label>
       <textarea
         id={fieldId}
@@ -260,7 +261,8 @@ export default function Cola(props: Props): React.JSX.Element {
 
       {queue.length === 0 ? (
         <p className="cola-vacia">
-          Cada cita que buscás se suma acá. También podés importar la lista del pastor.
+          Cada cita que buscás se va sumando acá. Si el pastor te pasó la lista, pegala con
+          Importar.
         </p>
       ) : (
         <ol className="cola-lista" aria-labelledby={titleId}>

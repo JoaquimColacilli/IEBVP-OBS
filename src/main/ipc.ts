@@ -106,7 +106,8 @@ export function registerIpc(overlayPaths: OverlayPaths): void {
 
   ipcMain.handle('obs:cameraSources', () => listCameraSources())
   ipcMain.handle('obs:screenshot', () => {
-    if (airState().onAir) throw new Error('La imagen de la cámara se actualiza fuera del aire.')
+    if (airState().onAir)
+      throw new Error('La foto de la cámara se saca cuando no hay nada al aire.')
     return screenshotSource(getSettings().apariencia.fuente)
   })
 

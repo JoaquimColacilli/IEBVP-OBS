@@ -69,7 +69,7 @@ export default function Monitor(props: Props): React.JSX.Element {
         <span className="monitor-comp">
           {props.fuente && props.pendiente && (
             <span className="monitor-pendiente" role="status">
-              al volver
+              cambia al volver
             </span>
           )}
           {props.fuente && (
@@ -119,7 +119,7 @@ export default function Monitor(props: Props): React.JSX.Element {
             <h2>{miss.title}</h2>
             <p>{miss.detail}</p>
             {miss.candidates.length > 0 && (
-              <ul className="chips" aria-label="Quizás quisiste decir">
+              <ul className="chips" aria-label="Capaz quisiste decir">
                 {miss.candidates.map((candidate) => (
                   <li key={candidate.reference}>
                     <button
@@ -133,7 +133,7 @@ export default function Monitor(props: Props): React.JSX.Element {
                 ))}
               </ul>
             )}
-            <p className="monitor-formatos">Entiende: jn 3 16 · Juan 3:16-18 · salmo 23 · 1co 13</p>
+            <p className="monitor-formatos">Probá así: jn 3 16, Juan 3:16-18, salmo 23 o 1co 13.</p>
           </div>
         ) : (
           <OverlayFrame passage={framed} visible={Boolean(framed)} look={look} />

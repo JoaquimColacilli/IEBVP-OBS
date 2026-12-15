@@ -96,9 +96,9 @@ export default function Configuracion(props: Props): React.JSX.Element {
       <section className="tarjeta" aria-labelledby={id('obs')}>
         <h2 id={id('obs')}>Conexión a OBS</h2>
         <p className="tarjeta-ayuda">
-          En OBS, abrí <strong>Herramientas → Configuración del servidor WebSocket</strong> (no está
-          en Ajustes). Tildá <strong>Habilitar servidor WebSocket</strong> y copiá la contraseña con{' '}
-          <strong>Mostrar información de conexión</strong>.
+          En OBS andá a <strong>Herramientas → Configuración del servidor WebSocket</strong>. Ojo,
+          no está en Ajustes. Tildá <strong>Habilitar servidor WebSocket</strong>, tocá{' '}
+          <strong>Mostrar información de conexión</strong> y copiá la contraseña acá abajo.
         </p>
         <div className="campos">
           <div className="campo">
@@ -138,7 +138,7 @@ export default function Configuracion(props: Props): React.JSX.Element {
         </div>
         {obsPortError && (
           <p className="campo-error" id={id('port-error')} role="alert">
-            El puerto de OBS tiene que ser un número entre 1 y 65535.
+            Tiene que ser un número entre 1 y 65535. Si no lo tocaste en OBS, es 4455.
           </p>
         )}
         <div className="fila-acciones">
@@ -169,7 +169,8 @@ export default function Configuracion(props: Props): React.JSX.Element {
       <section className="tarjeta" aria-labelledby={id('escena')}>
         <h2 id={id('escena')}>Escena del versículo</h2>
         <p className="tarjeta-ayuda">
-          La escena que la app pone al aire. Tiene adentro la Browser Source del overlay.
+          Es la escena que la app pone al aire cuando sacás un versículo. Adentro tiene la fuente
+          que muestra el texto, que OBS carga como una página.
         </p>
         <div className="campos">
           <div className="campo">
@@ -187,7 +188,7 @@ export default function Configuracion(props: Props): React.JSX.Element {
             </select>
           </div>
           <div className="campo">
-            <label htmlFor={id('input')}>Browser Source</label>
+            <label htmlFor={id('input')}>Fuente de navegador</label>
             <input
               id={id('input')}
               type="text"
@@ -218,12 +219,12 @@ export default function Configuracion(props: Props): React.JSX.Element {
         </div>
         {portError && (
           <p className="campo-error" id={id('overlay-port-error')} role="alert">
-            El puerto del overlay tiene que ser un número entre 1024 y 65535. Mientras tanto sigue
-            en el {settings.overlayPort}.
+            Tiene que ser un número entre 1024 y 65535. Por ahora sigue en el {settings.overlayPort}
+            .
           </p>
         )}
         <p className="dato">
-          <code>{overlay.url || 'El servidor del overlay no está escuchando'}</code>
+          <code>{overlay.url || 'El overlay no arrancó en ese puerto. Probá con otro.'}</code>
           {obs.canvas && <span> · lienzo de OBS {`${obs.canvas.width}×${obs.canvas.height}`}</span>}
         </p>
         <div className="fila-acciones">
@@ -256,8 +257,9 @@ export default function Configuracion(props: Props): React.JSX.Element {
       <section className="tarjeta" aria-labelledby={id('fondo')}>
         <h2 id={id('fondo')}>Fondo y cámara del versículo</h2>
         <p className="tarjeta-ayuda">
-          El color del fondo y de la letra, y si el versículo va sobre la cámara. También lo abrís
-          desde la consola, con el botón <strong>Fondo y cámara</strong> arriba de la vista previa.
+          Elegí el color del fondo y de la letra, y si el versículo va arriba de la cámara. También
+          lo tenés en la consola, en el botón de la paleta (<strong>Fondo y cámara</strong>) que
+          está sobre la vista previa.
         </p>
         <div className="fila-acciones">
           <button className="btn" type="button" aria-haspopup="dialog" onClick={props.onFondo}>
@@ -270,8 +272,7 @@ export default function Configuracion(props: Props): React.JSX.Element {
         <h2 id={id('volver')}>Al presionar VOLVER</h2>
         <fieldset className="opciones">
           <legend className="tarjeta-ayuda">
-            Qué escena pone OBS cuando presionás VOLVER o Esc. La escena anterior se guarda en el
-            momento de emitir: sacá el versículo al aire desde la escena del culto.
+            Cuando apretás VOLVER (o Esc), OBS pasa a la escena que elijas acá.
           </legend>
           <label className="opcion">
             <input
@@ -284,7 +285,7 @@ export default function Configuracion(props: Props): React.JSX.Element {
             <span>
               <span className="opcion-titulo">Volver a la escena anterior</span>
               <span className="opcion-detalle">
-                La que estaba al aire antes de emitir el versículo.
+                La que estaba al aire justo antes del versículo. Es lo más común.
               </span>
             </span>
           </label>
@@ -299,7 +300,7 @@ export default function Configuracion(props: Props): React.JSX.Element {
             <span>
               <span className="opcion-titulo">Ir siempre a una escena fija</span>
               <span className="opcion-detalle">
-                Útil si el culto vuelve siempre a la misma cámara.
+                Sirve si después del versículo siempre vuelven a la misma cámara.
               </span>
             </span>
           </label>
@@ -324,7 +325,7 @@ export default function Configuracion(props: Props): React.JSX.Element {
 
       <section className="tarjeta" aria-labelledby={id('versiones')}>
         <h2 id={id('versiones')}>Versiones de la Biblia</h2>
-        <p className="tarjeta-ayuda">Vienen con la app y no necesitan internet.</p>
+        <p className="tarjeta-ayuda">Vienen incluidas y andan sin internet.</p>
         <ul className="versiones">
           {versions.map((version) => (
             <li className="versiones-fila" key={version.id}>
@@ -354,7 +355,7 @@ export default function Configuracion(props: Props): React.JSX.Element {
         <h2 id={id('tema')}>Tema de la consola</h2>
         <fieldset className="opciones">
           <legend className="tarjeta-ayuda">
-            Cambia los colores de esta ventana. El versículo en el stream se ve igual.
+            Cambia solo los colores de esta ventana. En la transmisión el versículo se ve igual.
           </legend>
           {TEMAS.map((tema) => (
             <label className="opcion" key={tema.valor}>

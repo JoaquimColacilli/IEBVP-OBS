@@ -2,21 +2,21 @@ import { useId } from 'react'
 import Icono from './Icono'
 
 const GLOBAL: [string[], string][] = [
-  [['Enter'], 'Buscar. Al aire, emite la cita del buscador'],
-  [['Ctrl', 'Enter'], 'Al aire'],
-  [['Esc'], 'Volver. Si estás en otro control, primero vuelve al buscador'],
-  [['↑ ↓'], 'Anterior o siguiente de la cola'],
+  [['Enter'], 'Buscar. Si ya estás al aire, la muestra directo'],
+  [['Ctrl', 'Enter'], 'Sacar al aire'],
+  [['Esc'], 'VOLVER. Si estás parado en un botón, primero te trae al buscador'],
+  [['↑ ↓'], 'Cita anterior o siguiente de la cola'],
   [['Alt', '← →'], 'Versículo anterior o siguiente'],
   [['Ctrl', 'F'], 'Ir al buscador'],
   [['Ctrl', '+'], 'Agrandar la app'],
   [['Ctrl', '−'], 'Achicar la app'],
-  [['Ctrl', '0'], 'Tamaño normal de la app']
+  [['Ctrl', '0'], 'Volver al tamaño normal']
 ]
 
 const QUEUE: [string[], string][] = [
-  [['↑ ↓'], 'Pasar a otra fila'],
-  [['Alt', '↑ ↓'], 'Mover la fila'],
-  [['Enter'], 'Elegir la cita. Al aire, la emite']
+  [['↑ ↓'], 'Moverte entre las citas'],
+  [['Alt', '↑ ↓'], 'Subir o bajar la cita'],
+  [['Enter'], 'Elegirla. Si estás al aire, la muestra']
 ]
 
 function Lista({ items }: { items: [string[], string][] }): React.JSX.Element {
@@ -57,7 +57,7 @@ export default function Atajos(): React.JSX.Element {
           </button>
         </header>
         <p className="atajos-nota">
-          Funcionan con el foco en el buscador o fuera de los controles.
+          Andan desde el buscador, o cuando no estás parado en ningún botón.
         </p>
         <Lista items={GLOBAL} />
         <h3>En una fila de la cola</h3>

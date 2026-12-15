@@ -23,56 +23,61 @@ export default function Novedades(props: Props): React.JSX.Element {
       <form method="dialog">
         <header className="novedades-cabecera">
           <p className="insignia">Versión {NOVEDADES}</p>
-          <h1 id={titleId}>Lo que cambia al operar</h1>
-          <p>Algunas cosas que hacés de memoria ahora funcionan distinto.</p>
+          <h1 id={titleId}>Qué cambia en esta versión</h1>
+          <p>
+            Hay cosas que hacés de memoria que ahora funcionan distinto. Leelo una vez antes del
+            culto.
+          </p>
         </header>
         <div className="novedades-cuerpo" role="region" aria-label="Cambios" tabIndex={0}>
-          <h2>Atajos y emisión</h2>
+          <h2>Atajos y al aire</h2>
           <ul className="novedades-lista">
             <li>
               <strong>
-                <kbd>Esc</kbd>, <kbd>↑ ↓</kbd> y <kbd>Alt</kbd> + <kbd>← →</kbd> actúan con el foco
-                en el buscador o fuera de los controles.
+                <kbd>Esc</kbd>, <kbd>↑ ↓</kbd> y <kbd>Alt</kbd> + <kbd>← →</kbd> andan desde el
+                buscador.
               </strong>{' '}
-              Si estás en un botón, <kbd>Esc</kbd> primero te devuelve al buscador.
+              Si quedaste parado en un botón, el primer <kbd>Esc</kbd> te trae de vuelta al
+              buscador.
             </li>
             <li>
               <strong>Limpiar ya no saca el texto del aire.</strong> Para eso está el botón Ocultar
               texto.
             </li>
             <li>
-              <strong>Cambiar la versión no emite.</strong> La cita en la versión nueva queda en la
-              vista previa hasta que presiones AL AIRE.
+              <strong>Cambiar la versión no saca nada al aire.</strong> La cita en la versión nueva
+              queda en la vista previa hasta que apretes AL AIRE.
             </li>
             <li>
-              <strong>AL AIRE con la misma cita que ya está al aire no hace nada.</strong> El texto
-              no parpadea.
+              <strong>Apretar AL AIRE con la misma cita que ya está al aire no hace nada.</strong>{' '}
+              Así el texto no parpadea.
             </li>
             <li>
-              <strong>Un pasaje que no entra en pantalla no sale entero.</strong> La app ofrece
-              partirlo en partes.
+              <strong>Si un pasaje no entra en pantalla, no sale entero.</strong> La app te ofrece
+              partirlo.
             </li>
             <li>
-              <strong>Después de Enter el texto queda seleccionado.</strong> Escribí la próxima cita
-              sin borrar.
+              <strong>Después de Enter, lo que escribiste queda seleccionado.</strong> Escribí la
+              próxima cita directamente, sin borrar.
             </li>
             <li>
-              <strong>Si cambiás de escena en OBS, el versículo sale del aire.</strong> VOLVER ya no
-              te cambia la escena que elegiste.
+              <strong>Si cambiás de escena en OBS, el versículo sale del aire solo.</strong> Y
+              VOLVER no te pisa la escena que elegiste.
             </li>
             <li>
-              <strong>Cerrar o actualizar la app estando al aire pide confirmación.</strong>
+              <strong>Si cerrás o actualizás la app con algo al aire, te pregunta antes.</strong>
             </li>
             <li>
-              <strong>En la cola, cada fila tiene flechas para subirla o bajarla.</strong> Con el
-              foco en una fila, también con <kbd>Alt</kbd> + <kbd>↑ ↓</kbd>.
+              <strong>En la cola, cada cita tiene flechas para subirla o bajarla.</strong> Parado en
+              una cita, también con <kbd>Alt</kbd> + <kbd>↑ ↓</kbd>.
             </li>
           </ul>
-          <h2>También nuevo</h2>
+          <h2>Y además</h2>
           <ul className="novedades-lista">
             <li>
-              <strong>Apariencia del versículo:</strong> fondo, transparencia y la cámara detrás, en
-              Configuración.
+              <strong>Fondo y cámara.</strong> Elegís el color del fondo y de la letra, y podés
+              poner la cámara atrás del versículo. Está en el botón <strong>Fondo y cámara</strong>,
+              el de la paleta, arriba a la derecha de la vista previa.
             </li>
             <li>
               <strong>Tema oscuro</strong> para esta ventana, en Configuración.
@@ -85,7 +90,7 @@ export default function Novedades(props: Props): React.JSX.Element {
               <strong>
                 <kbd>Ctrl</kbd> + <kbd>+</kbd> y <kbd>Ctrl</kbd> + <kbd>−</kbd>
               </strong>{' '}
-              agrandan o achican la app, y la ventana recuerda su lugar.
+              agrandan o achican la app. Y la ventana se acuerda de dónde la dejaste.
             </li>
           </ul>
           <p className="novedades-nota">Todos los atajos están en el botón ? de la consola.</p>

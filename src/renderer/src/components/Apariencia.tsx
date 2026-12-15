@@ -37,7 +37,7 @@ const ESTILOS: { valor: EstiloCamara; nombre: string; detalle: string }[] = [
   {
     valor: 'franja',
     nombre: 'Franja',
-    detalle: 'Una banda abajo y al predicador se lo sigue viendo. Si el pasaje es largo, se parte.'
+    detalle: 'Una banda abajo, y al predicador se lo sigue viendo. Los pasajes largos se parten.'
   },
   {
     valor: 'velo',
@@ -230,7 +230,7 @@ export default function Apariencia(props: Props): React.JSX.Element {
         <div>
           <h1 id={id('titulo')}>Fondo y cámara</h1>
           <p id={id('bajada')}>
-            Así sale el versículo en la transmisión. Lo que elijas se guarda solo.
+            Así se ve el versículo en la transmisión. Lo que cambies se guarda solo.
           </p>
         </div>
         <button className="icono" type="button" aria-label="Cerrar" onClick={cerrar}>
@@ -262,7 +262,7 @@ export default function Apariencia(props: Props): React.JSX.Element {
         {props.onAir && (
           <p className="fondo-aire" role="status">
             <span className="faro" aria-hidden="true"></span>
-            Estás al aire: los colores cambian en vivo, con un fundido.
+            Estás al aire. Los colores que elijas se ven en vivo, con un fundido suave.
           </p>
         )}
 
@@ -312,8 +312,8 @@ export default function Apariencia(props: Props): React.JSX.Element {
               const dato =
                 texto.valor === 'auto'
                   ? info.tinta === 'oscuro'
-                    ? 'ahora, oscura'
-                    : 'ahora, clara'
+                    ? 'ahora va oscura'
+                    : 'ahora va clara'
                   : posible
                     ? null
                     : 'no se lee con este fondo'
@@ -335,8 +335,7 @@ export default function Apariencia(props: Props): React.JSX.Element {
             })}
           </div>
           <p className="tarjeta-ayuda">
-            No hace falta medir nada: la app no te deja elegir algo que no se lea bien desde un
-            celular.
+            La app no te deja elegir una combinación que no se lea bien en un celular.
           </p>
         </fieldset>
 
@@ -345,8 +344,8 @@ export default function Apariencia(props: Props): React.JSX.Element {
             La cámara atrás del versículo
           </h2>
           <p className="tarjeta-ayuda">
-            Podés poner la cámara, o cualquier escena de OBS, detrás del versículo. Se arma una sola
-            vez:
+            Podés poner la cámara, o cualquier escena de OBS, atrás del versículo. Se configura una
+            sola vez, en cuatro pasos.
           </p>
           <ol className="instrucciones">
             <li className="instruccion">
@@ -440,7 +439,7 @@ export default function Apariencia(props: Props): React.JSX.Element {
                 }
               />
               <p className="campo-ayuda" id={id('opacidad-ayuda')}>
-                {`Con este color no baja de ${info.minima}\u00a0%: más transparente, la letra dejaría de leerse bien.`}
+                {`Con este color no baja de ${info.minima}\u00a0%. Más transparente, la letra ya no se leería bien.`}
               </p>
             </li>
             <li className="instruccion">
@@ -457,18 +456,18 @@ export default function Apariencia(props: Props): React.JSX.Element {
               </label>
               <p className="campo-ayuda" id={id('prender-ayuda')}>
                 {guardada.fuente
-                  ? 'También lo prendés y apagás desde la consola, con Pantalla y Cámara arriba de la vista previa.'
+                  ? 'Después lo prendés y apagás desde la consola, con los botones Pantalla y Cámara.'
                   : 'Primero elegí qué va atrás, en el paso 1.'}
               </p>
             </li>
           </ol>
           <p className="tarjeta-ayuda">
-            La app pone la cámara abajo de todo en la escena «{settings.sceneName}». Tus otras
-            escenas no se tocan.
+            La cámara se agrega al fondo de la escena «{settings.sceneName}». Tus otras escenas
+            quedan como están.
           </p>
           {props.pendiente && (
             <p className="campo-error" role="status">
-              El cambio de cámara se aplica cuando saques el versículo del aire.
+              El cambio de cámara se va a ver cuando saques el versículo del aire.
             </p>
           )}
           {guardada.fuente && (
@@ -479,13 +478,13 @@ export default function Apariencia(props: Props): React.JSX.Element {
                 disabled={!puedeCapturar}
                 onClick={() => void onCapturar().then(setAviso)}
               >
-                Actualizar imagen
+                {props.captura ? 'Sacar otra foto' : 'Sacar una foto'}
               </button>
               <p className="tarjeta-ayuda">
                 {props.captura
-                  ? `Imagen de la cámara de las ${hourOf(props.captura.at)}.`
-                  : 'Todavía no hay imagen de la cámara.'}
-                {props.onAir && ' Se actualiza cuando no estás al aire.'}
+                  ? `Foto de la cámara de las ${hourOf(props.captura.at)}.`
+                  : 'Todavía no hay foto de la cámara.'}
+                {props.onAir && ' Se puede sacar otra cuando no haya nada al aire.'}
               </p>
               {aviso && (
                 <p className="campo-error" role="alert">

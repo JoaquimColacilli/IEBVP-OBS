@@ -108,19 +108,18 @@ function describe(cause: unknown): string {
   const where = settings ? `${settings.host}:${settings.port}` : 'ese equipo'
   if (code === 4009) {
     return settings?.password
-      ? 'OBS rechazó la contraseña. Copiala de nuevo con «Mostrar información de conexión».'
-      : 'OBS pide contraseña. Copiala con «Mostrar información de conexión», en Herramientas → Configuración del servidor WebSocket.'
+      ? 'La contraseña no coincide con la de OBS. Copiala de nuevo desde «Mostrar información de conexión».'
+      : 'OBS pide una contraseña. Está en Herramientas → Configuración del servidor WebSocket → «Mostrar información de conexión».'
   }
-  if (code === 4010)
-    return 'Esta versión de obs-websocket no es compatible. Usá OBS 28 o más nuevo.'
+  if (code === 4010) return 'Este OBS es muy viejo para la app. Hace falta OBS 28 o más nuevo.'
   if (/ECONNREFUSED/.test(message)) {
-    return `OBS no responde en ${where}. Revisá que esté abierto y con el servidor WebSocket habilitado.`
+    return `OBS no contesta en ${where}. Fijate que esté abierto y con el servidor WebSocket habilitado.`
   }
   if (/ENOTFOUND|EAI_AGAIN/.test(message)) {
-    return `No se encuentra el equipo «${settings?.host ?? ''}». Revisá el nombre o usá localhost.`
+    return `No aparece ningún equipo llamado «${settings?.host ?? ''}». Revisá el nombre, o poné localhost si OBS está en esta misma compu.`
   }
   if (/ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/.test(message)) {
-    return `El equipo ${where} no contesta. Revisá que esté prendido y en la misma red.`
+    return `El equipo ${where} no contesta. Fijate que esté prendido y en la misma red.`
   }
   if (code === 1006 || !message) return 'Se cortó la conexión con OBS.'
   return message
@@ -149,19 +148,19 @@ async function inspectTargets(): Promise<void> {
   const input = inputName()
   let warning: string | null = null
   if (!state.scenes.includes(sceneName)) {
-    warning = `En OBS no está la escena «${sceneName}». Recrear la escena la vuelve a armar.`
+    warning = `En OBS no está la escena «${sceneName}». Entrá a Configurar y tocá «Recrear la escena del versículo».`
   } else {
     const { sceneItems } = await obs.call('GetSceneItemList', { sceneName })
     const item = sceneItems.find((entry) => String(entry.sourceName) === input)
     if (!item) {
-      warning = `La escena «${sceneName}» no tiene la Browser Source «${input}». Recrear la escena la agrega.`
+      warning = `A la escena «${sceneName}» le falta la fuente «${input}». Entrá a Configurar y tocá «Recrear la escena del versículo».`
     } else if (item.sceneItemEnabled !== true) {
-      warning = `La Browser Source «${input}» está oculta en la escena «${sceneName}». Recrear la escena la muestra.`
+      warning = `La fuente «${input}» está oculta en la escena «${sceneName}». Mostrala con el ojito en OBS, o entrá a Configurar y tocá «Recrear la escena del versículo».`
     }
   }
   const { camara, fuente } = getSettings().apariencia
   if (!warning && camara && fuente && !(await sourceExists(fuente))) {
-    warning = `La cámara «${fuente}» ya no está en OBS. Elegí otra en Fondo y cámara, arriba de la vista previa.`
+    warning = `La cámara «${fuente}» ya no está en OBS. Elegí otra en Fondo y cámara, el botón de la paleta arriba de la vista previa.`
   }
   if (state.status === 'conectado') update({ warning })
 }
@@ -695,8 +694,8 @@ export async function syncCamera(fuente: string, enabled: boolean): Promise<void
 }
 
 export async function screenshotSource(name: string): Promise<string> {
-  if (state.status !== 'conectado') throw new Error('OBS no está conectado')
-  if (!name) throw new Error('Elegí primero la fuente de la cámara')
+  if (state.status !== 'conectado') throw new Error('OBS no está conectado.')
+  if (!name) throw new Error('Primero elegí qué va atrás del versículo.')
   const { imageData } = await obs.call('GetSourceScreenshot', {
     sourceName: name,
     imageFormat: 'jpg',
