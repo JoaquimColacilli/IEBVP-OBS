@@ -16,6 +16,7 @@ import type {
 import { APARIENCIA_INICIAL, lookOf } from '@shared/appearance'
 import { sameReference } from '@shared/passage'
 import type { HistoryEntry, ImportReport } from './components/Cola'
+import Apariencia from './components/Apariencia'
 import Configuracion from './components/Configuracion'
 import Consola from './components/Consola'
 import Novedades, { NOVEDADES } from './components/Novedades'
@@ -78,6 +79,7 @@ export default function App(): React.JSX.Element | null {
   const [update, setUpdate] = useState<UpdateState>(EMPTY_UPDATE)
   const [appearance, setAppearance] = useState<AppearanceState>(EMPTY_APPEARANCE)
   const [captura, setCaptura] = useState<Captura | null>(null)
+  const [fondo, setFondo] = useState(false)
   const [appVersion, setAppVersion] = useState('')
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<SearchResult | null>(null)
@@ -650,13 +652,10 @@ export default function App(): React.JSX.Element | null {
           onAir={air.onAir}
           update={update}
           appVersion={appVersion}
-          captura={captura}
-          muestra={shown}
-          pendiente={appearance.pending}
           onSave={save}
           onTest={test}
           onAutoconfigure={autoconfigure}
-          onCapturar={capturar}
+          onFondo={() => setFondo(true)}
           onBack={() => setShowConfig(false)}
         />
       ) : (
@@ -716,6 +715,20 @@ export default function App(): React.JSX.Element | null {
           onDiscard={discardSaved}
           onReloadOverlay={reloadOverlay}
           onSettings={() => setShowConfig(true)}
+          onFondo={() => setFondo(true)}
+        />
+      )}
+      {fondo && (
+        <Apariencia
+          settings={settings}
+          obs={obs}
+          onAir={air.onAir}
+          pendiente={appearance.pending}
+          captura={captura}
+          muestra={shown}
+          onSave={save}
+          onCapturar={capturar}
+          onClose={() => setFondo(false)}
         />
       )}
       {settings.novedades !== NOVEDADES && (

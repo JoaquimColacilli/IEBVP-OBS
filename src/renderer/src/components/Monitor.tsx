@@ -2,6 +2,7 @@ import type { AirState, Look, Passage, SearchResult } from '@shared/types'
 import { sameReference } from '@shared/passage'
 import { useEscala } from '../lib/escala'
 import type { Captura } from '../lib/format'
+import Icono from './Icono'
 import OverlayFrame from './OverlayFrame'
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   pendiente: boolean
   onCandidate: (query: string) => void
   onSobreCamara: (on: boolean) => void
+  onFondo: () => void
 }
 
 type Estado = 'aire' | 'oculto' | 'pendiente' | 'bloqueado' | 'previa' | 'reposo'
@@ -64,13 +66,13 @@ export default function Monitor(props: Props): React.JSX.Element {
             {framed.reference} · {framed.version}
           </span>
         )}
-        {props.fuente && (
-          <span className="monitor-comp">
-            {props.pendiente && (
-              <span className="monitor-pendiente" role="status">
-                al volver
-              </span>
-            )}
+        <span className="monitor-comp">
+          {props.fuente && props.pendiente && (
+            <span className="monitor-pendiente" role="status">
+              al volver
+            </span>
+          )}
+          {props.fuente && (
             <span className="segmentos" role="group" aria-label="Composición del versículo">
               <button
                 className="segmento"
@@ -89,8 +91,17 @@ export default function Monitor(props: Props): React.JSX.Element {
                 Cámara
               </button>
             </span>
-          </span>
-        )}
+          )}
+          <button
+            className="monitor-boton"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={props.onFondo}
+          >
+            <Icono name="paleta" />
+            <span className="monitor-boton-texto">Fondo y cámara</span>
+          </button>
+        </span>
       </figcaption>
       <div
         className="monitor-pantalla"

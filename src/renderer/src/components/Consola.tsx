@@ -72,6 +72,7 @@ interface Props {
   onDiscard: () => void
   onReloadOverlay: () => Promise<void>
   onSettings: () => void
+  onFondo: () => void
 }
 
 function Aviso(props: Props): React.JSX.Element | null {
@@ -342,6 +343,7 @@ export default function Consola(props: Props): React.JSX.Element {
             pendiente={props.pendiente}
             onCandidate={props.onCandidate}
             onSobreCamara={props.onSobreCamara}
+            onFondo={props.onFondo}
           />
         )}
 

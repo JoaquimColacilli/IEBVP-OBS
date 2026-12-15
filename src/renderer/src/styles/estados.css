@@ -160,4 +160,10 @@
     background: none;
     border: 4px solid;
   }
+
+  .esquema {
+    forced-color-adjust: none;
+    box-shadow: none;
+    outline: 1px solid CanvasText;
+  }
 }

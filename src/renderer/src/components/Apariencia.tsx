@@ -12,6 +12,7 @@ import type {
 import { useEscala } from '../lib/escala'
 import { prepared } from '../lib/fit'
 import { hourOf, type Captura } from '../lib/format'
+import Icono from './Icono'
 import OverlayFrame from './OverlayFrame'
 
 interface Props {
@@ -23,31 +24,27 @@ interface Props {
   muestra: Passage | null
   onSave: (patch: Partial<Settings>) => void
   onCapturar: () => Promise<string | null>
+  onClose: () => void
 }
 
 const TEXTOS: { valor: ColorTexto; nombre: string }[] = [
-  { valor: 'auto', nombre: 'Automático' },
-  { valor: 'oscuro', nombre: 'Oscuro' },
-  { valor: 'claro', nombre: 'Claro' }
+  { valor: 'auto', nombre: 'Automática' },
+  { valor: 'oscuro', nombre: 'Oscura' },
+  { valor: 'claro', nombre: 'Clara' }
 ]
 
 const ESTILOS: { valor: EstiloCamara; nombre: string; detalle: string }[] = [
   {
     valor: 'franja',
     nombre: 'Franja',
-    detalle:
-      'Una banda abajo que deja ver al predicador. Los pasajes de más de tres líneas se parten.'
+    detalle: 'Una banda abajo y al predicador se lo sigue viendo. Si el pasaje es largo, se parte.'
   },
   {
     valor: 'velo',
     nombre: 'Velo',
-    detalle: 'Toda la pantalla, con la cámara atenuada detrás.'
+    detalle: 'Ocupa toda la pantalla y la cámara queda de fondo, más tenue.'
   }
 ]
-
-function proporcion(value: number): string {
-  return `${value.toFixed(1).replace('.', ',')}:1`
-}
 
 function useAlSoltar(onCommit: (value: string) => void): React.RefObject<HTMLInputElement | null> {
   const ref = useRef<HTMLInputElement | null>(null)
@@ -61,11 +58,39 @@ function useAlSoltar(onCommit: (value: string) => void): React.RefObject<HTMLInp
   return ref
 }
 
+function CamaraEjemplo(): React.JSX.Element {
+  const luz = `luz-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  return (
+    <svg
+      className="monitor-camara camara-ejemplo"
+      viewBox="0 0 320 180"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={luz} cx="50%" cy="28%" r="62%">
+          <stop offset="0" className="camara-ejemplo-luz" />
+          <stop offset="1" className="camara-ejemplo-sombra" />
+        </radialGradient>
+      </defs>
+      <rect width="320" height="180" fill={`url(#${luz})`} />
+      <rect className="camara-ejemplo-piso" y="140" width="320" height="40" />
+      <circle className="camara-ejemplo-persona" cx="160" cy="58" r="16" />
+      <path className="camara-ejemplo-persona" d="M124 136c0-26 16-43 36-43s36 17 36 43Z" />
+      <path className="camara-ejemplo-atril" d="M136 114h48l-5 52h-38Z" />
+      <rect className="camara-ejemplo-atril" x="130" y="108" width="60" height="8" rx="2" />
+    </svg>
+  )
+}
+
 interface VistaProps {
   titulo: string
+  detalle?: string
+  elegida: boolean
   apariencia: Datos
   passage: Passage | null
   captura: Captura | null
+  ejemplo: boolean
 }
 
 function Vista(props: VistaProps): React.JSX.Element {
@@ -84,12 +109,20 @@ function Vista(props: VistaProps): React.JSX.Element {
         {camara &&
           (props.captura ? (
             <img className="monitor-camara" src={props.captura.url} alt="" />
+          ) : props.ejemplo ? (
+            <CamaraEjemplo />
           ) : (
             <span className="monitor-camara is-vacia" aria-hidden="true"></span>
           ))}
         <OverlayFrame passage={passage} visible={Boolean(passage)} look={look} />
       </div>
-      <figcaption className="vista-titulo">{props.titulo}</figcaption>
+      <figcaption className="vista-titulo">
+        <span>
+          {props.titulo}
+          {props.detalle && <span className="vista-detalle"> · {props.detalle}</span>}
+        </span>
+        {props.elegida && <span className="vista-elegida">Elegida</span>}
+      </figcaption>
     </figure>
   )
 }
@@ -99,12 +132,13 @@ export default function Apariencia(props: Props): React.JSX.Element {
   const guardada = settings.apariencia
   const base = useId()
   const id = (name: string): string => `${base}-${name}`
+  const dialogRef = useRef<HTMLDialogElement | null>(null)
   const [draft, setDraft] = useState<Datos | null>(null)
   const [fuentes, setFuentes] = useState<CameraSource[]>([])
   const [rechazo, setRechazo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [ejemplo, setEjemplo] = useState<Passage | null>(null)
-  const pedida = useRef(false)
+  const capturada = useRef<string | null>(null)
 
   const actual = draft ?? guardada
   const info = lectura(actual)
@@ -115,6 +149,19 @@ export default function Apariencia(props: Props): React.JSX.Element {
   const entradas = fuentes.filter((fuente) => fuente.kind === 'entrada')
   const listada = fuentes.some((fuente) => fuente.name === guardada.fuente)
   const preset = PRESETS.find((item) => item.color === actual.fondo)
+  const sobreCamara = guardada.camara && Boolean(guardada.fuente)
+  const imagen = guardada.fuente ? props.captura : null
+  const estilo = actual.estilo === 'franja' ? 'franja' : 'velo'
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || dialog.open) return
+    dialog.showModal()
+    const primero =
+      dialog.querySelector<HTMLInputElement>('.muestras input:checked') ??
+      dialog.querySelector<HTMLInputElement>('.muestras input')
+    primero?.focus()
+  }, [])
 
   useEffect(() => {
     if (!connected) return
@@ -142,10 +189,12 @@ export default function Apariencia(props: Props): React.JSX.Element {
   }, [props.muestra, settings.version])
 
   useEffect(() => {
-    if (pedida.current || !puedeCapturar) return
-    pedida.current = true
+    if (!puedeCapturar || capturada.current === guardada.fuente) return
+    capturada.current = guardada.fuente
     void onCapturar().then(setAviso)
-  }, [onCapturar, puedeCapturar])
+  }, [guardada.fuente, onCapturar, puedeCapturar])
+
+  const cerrar = (): void => dialogRef.current?.close()
 
   const guardar = (patch: Partial<Datos>): void => {
     setDraft(null)
@@ -159,7 +208,7 @@ export default function Apariencia(props: Props): React.JSX.Element {
     if (!legible(rgb)) {
       setDraft(null)
       setRechazo(
-        `Con ${color} ningún color de texto llega a 4,5:1. Probá uno más claro o más oscuro.`
+        'Con ese color la letra no se leería bien, ni clara ni oscura. Probá uno más claro o más oscuro.'
       )
       return
     }
@@ -170,229 +219,289 @@ export default function Apariencia(props: Props): React.JSX.Element {
   const opacidadRef = useAlSoltar((value) => guardar({ opacidad: Number(value) }))
 
   return (
-    <section className="tarjeta" aria-labelledby={id('titulo')}>
-      <h2 id={id('titulo')}>Apariencia del versículo</h2>
-      <p className="tarjeta-ayuda">
-        Así sale en el stream. El texto queda siempre con 4,5:1 de contraste o más, aunque detrás
-        haya una imagen muy clara o muy oscura.
-      </p>
+    <dialog
+      className="fondo"
+      ref={dialogRef}
+      aria-labelledby={id('titulo')}
+      aria-describedby={id('bajada')}
+      onClose={props.onClose}
+    >
+      <header className="fondo-cabecera">
+        <div>
+          <h1 id={id('titulo')}>Fondo y cámara</h1>
+          <p id={id('bajada')}>
+            Así sale el versículo en la transmisión. Lo que elijas se guarda solo.
+          </p>
+        </div>
+        <button className="icono" type="button" aria-label="Cerrar" onClick={cerrar}>
+          <Icono name="cerrar" />
+        </button>
+      </header>
 
       <div className="vistas">
         <Vista
-          titulo="A pantalla completa"
+          titulo="Pantalla completa"
+          elegida={!sobreCamara}
           apariencia={{ ...actual, camara: false }}
           passage={muestra}
           captura={null}
+          ejemplo={false}
         />
-        {actual.fuente && (
-          <Vista
-            titulo={`Sobre la cámara · ${actual.estilo === 'franja' ? 'franja' : 'velo'}`}
-            apariencia={{ ...actual, camara: true }}
-            passage={muestra}
-            captura={props.captura}
-          />
-        )}
+        <Vista
+          titulo="Sobre la cámara"
+          detalle={imagen ? estilo : 'ejemplo'}
+          elegida={sobreCamara}
+          apariencia={{ ...actual, camara: true, fuente: actual.fuente || 'ejemplo' }}
+          passage={muestra}
+          captura={imagen}
+          ejemplo={!imagen}
+        />
       </div>
 
-      <fieldset className="grupo">
-        <legend className="grupo-titulo">Fondo</legend>
-        <div className="muestras">
-          {PRESETS.map((item) => (
-            <label className="muestra" key={item.id}>
-              <input
-                type="radio"
-                name={id('fondo')}
-                checked={actual.fondo === item.color}
-                onChange={() => {
-                  setRechazo(null)
-                  guardar({ fondo: item.color })
-                }}
-              />
-              <span className="muestra-color" style={{ background: item.color }}></span>
-              <span className="muestra-nombre">{item.nombre}</span>
-            </label>
-          ))}
-          <label className="muestra">
-            <input
-              ref={colorRef}
-              type="color"
-              value={actual.fondo.toLowerCase()}
-              aria-describedby={rechazo ? id('rechazo') : undefined}
-              onChange={(event) =>
-                setDraft({ ...guardada, fondo: event.target.value.toUpperCase() })
-              }
-            />
-            <span className="muestra-nombre">{preset ? 'Otro' : actual.fondo}</span>
-          </label>
-        </div>
-        {rechazo && (
-          <p className="campo-error" id={id('rechazo')} role="alert">
-            {rechazo}
+      <div className="fondo-cuerpo">
+        {props.onAir && (
+          <p className="fondo-aire" role="status">
+            <span className="faro" aria-hidden="true"></span>
+            Estás al aire: los colores cambian en vivo, con un fundido.
           </p>
         )}
-      </fieldset>
 
-      <fieldset className="grupo">
-        <legend className="grupo-titulo">Color del texto</legend>
-        <div className="elecciones">
-          {TEXTOS.map((texto) => {
-            const opcion = texto.valor === 'auto' ? null : info.opciones[texto.valor]
-            const posible = !opcion || opcion.minima !== null
-            return (
-              <label className="eleccion" key={texto.valor}>
+        <fieldset className="grupo">
+          <legend className="grupo-titulo">Color de fondo</legend>
+          <div className="muestras">
+            {PRESETS.map((item) => (
+              <label className="muestra" key={item.id}>
                 <input
                   type="radio"
-                  name={id('texto')}
-                  checked={actual.texto === texto.valor}
-                  disabled={!posible}
-                  onChange={() => guardar({ texto: texto.valor })}
+                  name={id('fondo')}
+                  checked={actual.fondo === item.color}
+                  onChange={() => {
+                    setRechazo(null)
+                    guardar({ fondo: item.color })
+                  }}
                 />
-                <span>
-                  {texto.nombre}
-                  <span className="eleccion-dato">
-                    {opcion
-                      ? posible
-                        ? proporcion(opcion.contraste)
-                        : `${proporcion(opcion.contraste)}, no llega`
-                      : info.tinta === 'oscuro'
-                        ? 'oscuro'
-                        : 'claro'}
-                  </span>
-                </span>
+                <span className="muestra-color" style={{ background: item.color }}></span>
+                <span className="muestra-nombre">{item.nombre}</span>
               </label>
-            )
-          })}
-        </div>
-        <p className="tarjeta-ayuda">
-          Contraste del texto: {proporcion(info.pantalla)} a pantalla completa
-          {actual.fuente && `, ${proporcion(info.camara)} sobre la cámara en el peor caso`}.
-        </p>
-      </fieldset>
-
-      <fieldset className="grupo">
-        <legend className="grupo-titulo">Sobre la cámara</legend>
-        <p className="tarjeta-ayuda">
-          Pone una escena o una cámara de OBS detrás del versículo. La app la agrega abajo de todo
-          en la escena «{settings.sceneName}» y solo la prende cuando elegís <strong>Cámara</strong>{' '}
-          junto a la vista previa.
-        </p>
-        <div className="campos">
-          <div className="campo">
-            <label htmlFor={id('fuente')}>Fuente de la cámara</label>
-            <select
-              id={id('fuente')}
-              value={guardada.fuente}
-              disabled={!connected && !guardada.fuente}
-              onChange={(event) =>
-                guardar({
-                  fuente: event.target.value,
-                  camara: event.target.value ? guardada.camara : false
-                })
-              }
-            >
-              <option value="">Ninguna</option>
-              {guardada.fuente && !listada && (
-                <option value={guardada.fuente}>{guardada.fuente}</option>
-              )}
-              {escenas.length > 0 && (
-                <optgroup label="Escenas">
-                  {escenas.map((fuente) => (
-                    <option key={`e-${fuente.name}`} value={fuente.name}>
-                      {fuente.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {entradas.length > 0 && (
-                <optgroup label="Cámaras y videos">
-                  {entradas.map((fuente) => (
-                    <option key={`d-${fuente.name}`} value={fuente.name}>
-                      {fuente.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </div>
-          <div className="campo">
-            <label htmlFor={id('opacidad')}>
-              Opacidad del fondo{' '}
-              <output htmlFor={id('opacidad')}>{`${actual.opacidad}\u00a0%`}</output>
-            </label>
-            <input
-              ref={opacidadRef}
-              id={id('opacidad')}
-              className="rango"
-              type="range"
-              min={info.minima}
-              max={100}
-              step={1}
-              value={Math.max(actual.opacidad, info.minima)}
-              aria-describedby={id('opacidad-ayuda')}
-              onChange={(event) => setDraft({ ...guardada, opacidad: Number(event.target.value) })}
-            />
-            <p className="campo-ayuda" id={id('opacidad-ayuda')}>
-              {`Con este fondo, el mínimo es ${info.minima}\u00a0%.`}
-            </p>
-          </div>
-        </div>
-        <div
-          className="opciones opciones-par"
-          role="radiogroup"
-          aria-label="Cómo se ve sobre la cámara"
-        >
-          {ESTILOS.map((estilo) => (
-            <label className="opcion" key={estilo.valor}>
+            ))}
+            <label className="muestra" data-propio={preset ? undefined : ''}>
               <input
-                type="radio"
-                name={id('estilo')}
-                checked={actual.estilo === estilo.valor}
-                onChange={() => guardar({ estilo: estilo.valor })}
+                ref={colorRef}
+                type="color"
+                value={actual.fondo.toLowerCase()}
+                aria-describedby={rechazo ? id('rechazo') : undefined}
+                onChange={(event) =>
+                  setDraft({ ...guardada, fondo: event.target.value.toUpperCase() })
+                }
               />
-              <span>
-                <span className="opcion-titulo">{estilo.nombre}</span>
-                <span className="opcion-detalle">{estilo.detalle}</span>
-              </span>
+              <span className="muestra-nombre">{preset ? 'Otro' : actual.fondo}</span>
             </label>
-          ))}
-        </div>
-        <label className="interruptor">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={guardada.camara}
-            disabled={!guardada.fuente}
-            onChange={(event) => guardar({ camara: event.target.checked })}
-          />
-          Mostrar el versículo sobre la cámara
-        </label>
-        {props.pendiente && (
-          <p className="campo-error" role="status">
-            {`El cambio se aplica cuando el versículo salga del aire y OBS deje la escena «${settings.sceneName}».`}
-          </p>
-        )}
-        <div className="fila-acciones">
-          <button
-            className="btn"
-            type="button"
-            disabled={!puedeCapturar}
-            onClick={() => void onCapturar().then(setAviso)}
-          >
-            Actualizar imagen
-          </button>
-          <p className="tarjeta-ayuda">
-            {props.captura
-              ? `Imagen de la cámara de las ${hourOf(props.captura.at)}.`
-              : 'Sin imagen de la cámara todavía.'}
-            {props.onAir && ' Se actualiza fuera del aire.'}
-          </p>
-          {aviso && (
-            <p className="campo-error" role="alert">
-              {aviso}
+          </div>
+          {rechazo && (
+            <p className="campo-error" id={id('rechazo')} role="alert">
+              {rechazo}
             </p>
           )}
-        </div>
-      </fieldset>
-    </section>
+        </fieldset>
+
+        <fieldset className="grupo">
+          <legend className="grupo-titulo">Color de la letra</legend>
+          <div className="elecciones">
+            {TEXTOS.map((texto) => {
+              const posible = texto.valor === 'auto' || info.opciones[texto.valor].minima !== null
+              const dato =
+                texto.valor === 'auto'
+                  ? info.tinta === 'oscuro'
+                    ? 'ahora, oscura'
+                    : 'ahora, clara'
+                  : posible
+                    ? null
+                    : 'no se lee con este fondo'
+              return (
+                <label className="eleccion" key={texto.valor}>
+                  <input
+                    type="radio"
+                    name={id('texto')}
+                    checked={actual.texto === texto.valor}
+                    disabled={!posible}
+                    onChange={() => guardar({ texto: texto.valor })}
+                  />
+                  <span>
+                    {texto.nombre}
+                    {dato && <span className="eleccion-dato">{dato}</span>}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+          <p className="tarjeta-ayuda">
+            No hace falta medir nada: la app no te deja elegir algo que no se lea bien desde un
+            celular.
+          </p>
+        </fieldset>
+
+        <section className="grupo" aria-labelledby={id('camara')}>
+          <h2 className="grupo-titulo" id={id('camara')}>
+            La cámara atrás del versículo
+          </h2>
+          <p className="tarjeta-ayuda">
+            Podés poner la cámara, o cualquier escena de OBS, detrás del versículo. Se arma una sola
+            vez:
+          </p>
+          <ol className="instrucciones">
+            <li className="instruccion">
+              <label className="instruccion-titulo" htmlFor={id('fuente')}>
+                Elegí qué va atrás
+              </label>
+              <select
+                id={id('fuente')}
+                value={guardada.fuente}
+                disabled={!connected && !guardada.fuente}
+                aria-describedby={id('fuente-ayuda')}
+                onChange={(event) =>
+                  guardar({
+                    fuente: event.target.value,
+                    camara: event.target.value ? guardada.camara : false
+                  })
+                }
+              >
+                <option value="">Nada</option>
+                {guardada.fuente && !listada && (
+                  <option value={guardada.fuente}>{guardada.fuente}</option>
+                )}
+                {entradas.length > 0 && (
+                  <optgroup label="Cámaras y videos">
+                    {entradas.map((fuente) => (
+                      <option key={`d-${fuente.name}`} value={fuente.name}>
+                        {fuente.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {escenas.length > 0 && (
+                  <optgroup label="Escenas">
+                    {escenas.map((fuente) => (
+                      <option key={`e-${fuente.name}`} value={fuente.name}>
+                        {fuente.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+              <p className="campo-ayuda" id={id('fuente-ayuda')}>
+                {connected
+                  ? 'Si tu cámara no aparece, agregala primero en OBS, en cualquier escena.'
+                  : 'Conectá OBS para ver tus cámaras y escenas.'}
+              </p>
+            </li>
+            <li className="instruccion">
+              <fieldset>
+                <legend className="instruccion-titulo">Elegí cómo se ve</legend>
+                <div className="opciones opciones-par">
+                  {ESTILOS.map((item) => (
+                    <label className="opcion opcion-esquema" key={item.valor}>
+                      <input
+                        type="radio"
+                        name={id('estilo')}
+                        checked={actual.estilo === item.valor}
+                        onChange={() => guardar({ estilo: item.valor })}
+                      />
+                      <span>
+                        <span className="opcion-titulo">{item.nombre}</span>
+                        <span className="opcion-detalle">{item.detalle}</span>
+                      </span>
+                      <span className="esquema" data-estilo={item.valor} aria-hidden="true">
+                        <span
+                          style={{ background: actual.fondo, opacity: actual.opacidad / 100 }}
+                        ></span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </li>
+            <li className="instruccion">
+              <label className="instruccion-titulo" htmlFor={id('opacidad')}>
+                Elegí cuánto tapa el fondo{' '}
+                <output htmlFor={id('opacidad')}>{`${actual.opacidad}\u00a0%`}</output>
+              </label>
+              <input
+                ref={opacidadRef}
+                id={id('opacidad')}
+                className="rango"
+                type="range"
+                min={info.minima}
+                max={100}
+                step={1}
+                value={Math.max(actual.opacidad, info.minima)}
+                aria-describedby={id('opacidad-ayuda')}
+                onChange={(event) =>
+                  setDraft({ ...guardada, opacidad: Number(event.target.value) })
+                }
+              />
+              <p className="campo-ayuda" id={id('opacidad-ayuda')}>
+                {`Con este color no baja de ${info.minima}\u00a0%: más transparente, la letra dejaría de leerse bien.`}
+              </p>
+            </li>
+            <li className="instruccion">
+              <label className="interruptor">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={guardada.camara}
+                  disabled={!guardada.fuente}
+                  aria-describedby={id('prender-ayuda')}
+                  onChange={(event) => guardar({ camara: event.target.checked })}
+                />
+                Poner el versículo sobre la cámara
+              </label>
+              <p className="campo-ayuda" id={id('prender-ayuda')}>
+                {guardada.fuente
+                  ? 'También lo prendés y apagás desde la consola, con Pantalla y Cámara arriba de la vista previa.'
+                  : 'Primero elegí qué va atrás, en el paso 1.'}
+              </p>
+            </li>
+          </ol>
+          <p className="tarjeta-ayuda">
+            La app pone la cámara abajo de todo en la escena «{settings.sceneName}». Tus otras
+            escenas no se tocan.
+          </p>
+          {props.pendiente && (
+            <p className="campo-error" role="status">
+              El cambio de cámara se aplica cuando saques el versículo del aire.
+            </p>
+          )}
+          {guardada.fuente && (
+            <div className="fila-acciones">
+              <button
+                className="btn"
+                type="button"
+                disabled={!puedeCapturar}
+                onClick={() => void onCapturar().then(setAviso)}
+              >
+                Actualizar imagen
+              </button>
+              <p className="tarjeta-ayuda">
+                {props.captura
+                  ? `Imagen de la cámara de las ${hourOf(props.captura.at)}.`
+                  : 'Todavía no hay imagen de la cámara.'}
+                {props.onAir && ' Se actualiza cuando no estás al aire.'}
+              </p>
+              {aviso && (
+                <p className="campo-error" role="alert">
+                  {aviso}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <footer className="fondo-pie">
+        <button className="btn is-primary" type="button" onClick={cerrar}>
+          Listo
+        </button>
+      </footer>
+    </dialog>
   )
 }

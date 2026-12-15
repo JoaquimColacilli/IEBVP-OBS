@@ -3,14 +3,11 @@ import type {
   ObsSettings,
   ObsState,
   OverlayState,
-  Passage,
   Settings,
   Tema,
   UpdateState,
   VersionInfo
 } from '@shared/types'
-import type { Captura } from '../lib/format'
-import Apariencia from './Apariencia'
 import Icono from './Icono'
 
 interface Props {
@@ -21,13 +18,10 @@ interface Props {
   onAir: boolean
   update: UpdateState
   appVersion: string
-  captura: Captura | null
-  muestra: Passage | null
-  pendiente: boolean
   onSave: (patch: Partial<Settings>) => void
   onTest: (obs: ObsSettings) => Promise<void>
   onAutoconfigure: () => Promise<{ ok: boolean; message: string }>
-  onCapturar: () => Promise<string | null>
+  onFondo: () => void
   onBack: () => void
 }
 
@@ -259,16 +253,18 @@ export default function Configuracion(props: Props): React.JSX.Element {
         </div>
       </section>
 
-      <Apariencia
-        settings={settings}
-        obs={obs}
-        onAir={props.onAir}
-        pendiente={props.pendiente}
-        captura={props.captura}
-        muestra={props.muestra}
-        onSave={props.onSave}
-        onCapturar={props.onCapturar}
-      />
+      <section className="tarjeta" aria-labelledby={id('fondo')}>
+        <h2 id={id('fondo')}>Fondo y cámara del versículo</h2>
+        <p className="tarjeta-ayuda">
+          El color del fondo y de la letra, y si el versículo va sobre la cámara. También lo abrís
+          desde la consola, con el botón <strong>Fondo y cámara</strong> arriba de la vista previa.
+        </p>
+        <div className="fila-acciones">
+          <button className="btn" type="button" aria-haspopup="dialog" onClick={props.onFondo}>
+            <Icono name="paleta" /> Elegir fondo y cámara
+          </button>
+        </div>
+      </section>
 
       <section className="tarjeta" aria-labelledby={id('volver')}>
         <h2 id={id('volver')}>Al presionar VOLVER</h2>

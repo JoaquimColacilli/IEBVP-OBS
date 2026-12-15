@@ -161,7 +161,7 @@ async function inspectTargets(): Promise<void> {
   }
   const { camara, fuente } = getSettings().apariencia
   if (!warning && camara && fuente && !(await sourceExists(fuente))) {
-    warning = `La fuente de cámara «${fuente}» ya no está en OBS. Elegí otra en Configuración → Apariencia.`
+    warning = `La cámara «${fuente}» ya no está en OBS. Elegí otra en Fondo y cámara, arriba de la vista previa.`
   }
   if (state.status === 'conectado') update({ warning })
 }

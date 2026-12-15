@@ -437,8 +437,24 @@
 }
 
 @container monitor (max-width: 480px) {
-  .monitor-barra:has(.monitor-comp) .monitor-ref {
+  .monitor-barra:has(.segmentos) .monitor-ref {
     display: none;
+  }
+}
+
+@container monitor (max-width: 560px) {
+  .monitor-barra:has(.segmentos) .monitor-boton {
+    width: var(--objetivo);
+    padding: 0;
+    justify-content: center;
+  }
+  .monitor-barra:has(.segmentos) .monitor-boton-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -500,6 +516,27 @@
   color: var(--ambar);
   font-weight: 600;
   white-space: nowrap;
+}
+
+.monitor-boton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--objetivo);
+  padding: 0 var(--e-3);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--r-2);
+  background: var(--superficie);
+  color: var(--tinta-2);
+  font-size: var(--t-1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.monitor-boton:hover {
+  background: var(--hundido);
+  color: var(--tinta);
 }
 
 .segmentos {
