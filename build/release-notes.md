@@ -18,7 +18,7 @@ Bajá **`versiculos-iebvp-1.3.0-setup.exe`** y abrilo. Se instala para tu usuari
 
 **Después de `Enter`, lo que escribiste queda seleccionado.** Escribís la próxima cita encima, sin borrar.
 
-**Si cambiás de escena a mano en OBS, el versículo sale del aire solo.** La consola te avisa, y VOLVER ya no te pisa la escena que elegiste en OBS. VOLVER siempre te saca de la escena del versículo, aunque hayas entrado a ella a mano. Y si OBS no llega a pasar a la escena del versículo, la app no lo cuenta como al aire y te lo dice.
+**Si cambiás de escena a mano en OBS, el versículo sale del aire solo.** La consola te avisa, y VOLVER ya no te pisa la escena que elegiste en OBS. VOLVER siempre te saca de la escena del versículo, aunque hayas entrado a ella a mano. Y si OBS no llega a pasar a la escena del versículo, la app no lo cuenta como al aire y te lo dice. Si OBS pasa igual pero tarde, la app queda al aire con el texto oculto: `Enter` lo muestra y VOLVER sale.
 
 **Si cerrás o actualizás la app con algo al aire, te pregunta antes.** Si le decís que sí, primero saca el versículo, como si apretaras VOLVER.
 

@@ -159,7 +159,10 @@ export default function App(): React.JSX.Element | null {
     void api.queue.saved().then(setGuardada)
     const off = [
       api.onObsState(setObs),
-      api.onAirState(setAir),
+      api.onAirState((next) => {
+        setAir(next)
+        if (next.onAir && next.notice) setFailure(null)
+      }),
       api.onOverlayState(setOverlay),
       api.onUpdateState(setUpdate),
       api.onSettings(setSettings),

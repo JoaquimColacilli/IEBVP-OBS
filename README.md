@@ -110,7 +110,8 @@ versículo. El botón se apaga y dice por qué cuando no se puede: _Falta conect
 conexión, _Falta cargar el overlay_ si la Browser Source no está mostrando la página, _No entra
 entero_ si el pasaje no cabe. Apretarlo con la misma cita que ya está al aire no hace nada: no parpadea ni
 reinicia el reloj. Si OBS no confirma el cambio de escena, el versículo no cuenta como al aire
-y la app lo avisa.
+y la app lo avisa. Si OBS igual cambia de escena, pero tarde, la app lo toma como al aire con el
+texto oculto y lo explica: `Enter` muestra la cita y VOLVER sale.
 
 **Buscar estando al aire.** Con algo al aire, resolver una referencia la emite en el mismo
 gesto: `Enter` en el buscador, elegir del navegador de libros o tocar una fila de la cola. Hay

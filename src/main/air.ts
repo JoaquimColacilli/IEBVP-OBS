@@ -18,6 +18,7 @@ let backTimer: NodeJS.Timeout | null = null
 let verseScene = ''
 let confirming = false
 let recent: string[] = []
+let attempt = 0
 
 const listeners = new Set<(next: AirState) => void>()
 
@@ -121,6 +122,18 @@ onObsState((obs) => {
   })
 })
 
+function landedLate(ticket: number, previousScene: string | null): void {
+  if (ticket !== attempt || state.onAir) return
+  update({
+    onAir: true,
+    since: Date.now(),
+    passage: null,
+    previousScene,
+    notice:
+      'OBS tardó y recién ahora pasó a la escena del versículo, con el texto oculto. Enter muestra la cita del buscador y VOLVER sale del aire.'
+  })
+}
+
 export function previewAir(passage: Passage | null): void {
   if (!passage) return
   setOverlayContent(checked(passage))
@@ -140,7 +153,7 @@ export async function goLive(incoming: Passage, settings: Settings): Promise<Air
   time.step('mostrar')
 
   if (state.onAir) {
-    update({ passage, since: Date.now() })
+    update({ passage, since: Date.now(), notice: null })
     time.end()
     return state
   }
@@ -149,10 +162,16 @@ export async function goLive(incoming: Passage, settings: Settings): Promise<Air
   if (current) remember(current)
   const previousScene = lastOutside(settings.sceneName)
   verseScene = settings.sceneName
+  const ticket = ++attempt
+  const switching = setScene(settings.sceneName)
   try {
-    await withTimeout(setScene(settings.sceneName), SCENE_TIMEOUT)
+    await withTimeout(switching, SCENE_TIMEOUT)
   } catch (cause) {
     hideOverlay()
+    switching.then(
+      () => landedLate(ticket, previousScene),
+      () => undefined
+    )
     throw new Error(`OBS no pudo cambiar a la escena «${settings.sceneName}». ${describe(cause)}`)
   }
   time.step('escena')
@@ -185,6 +204,7 @@ export async function goBack(settings: Settings): Promise<AirState> {
 }
 
 export async function leaveAir(settings: Settings): Promise<void> {
+  attempt++
   if (!state.onAir) return
   const target = returnTarget(settings)
   hideOverlay()
@@ -203,6 +223,7 @@ export function blankAir(): AirState {
 }
 
 export function resetAir(): void {
+  attempt++
   cancelBack()
   hideOverlay()
   update({ onAir: false, since: null, previousScene: null, notice: null })

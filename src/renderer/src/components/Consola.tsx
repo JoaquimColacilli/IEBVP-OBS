@@ -168,7 +168,7 @@ function Estado(props: Props): React.JSX.Element {
         Partir en {blocked.length}
       </button>
     )
-  } else if (air.notice && !air.onAir) {
+  } else if (air.notice && !live) {
     message = air.notice
   } else if (pending && staged) {
     message = (
